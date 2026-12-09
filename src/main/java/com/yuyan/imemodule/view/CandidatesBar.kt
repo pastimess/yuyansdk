@@ -206,8 +206,11 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
             if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Disabled) {
                 mLlContainer.visibility = GONE
             } else {
-                mFlowerType.text =
-                    flowerTypefacesName[flowerTypefaces.indexOf(CustomConstant.flowerTypeface)]
+                mFlowerType.text = if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Custom) {
+                    FlowerTypefaceStyleManager.defaultStyleName()
+                } else {
+                    flowerTypefacesName.getOrNull(flowerTypefaces.indexOf(CustomConstant.flowerTypeface)) ?: "花漾字"
+                }
             }
             mFlowerType.setOnClickListener { _: View ->
                 val popupMenu = PopupMenu(context, mLlContainer).apply {
@@ -579,7 +582,11 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
             mLlContainer.visibility = GONE
         } else {
             val index = modes.indexOf(mode)
-            if (index >= 0 && index < names.size) mFlowerType.text = names[index]
+            mFlowerType.text = if (mode == FlowerTypefaceMode.Custom) {
+                FlowerTypefaceStyleManager.defaultStyleName()
+            } else {
+                names.getOrNull(index) ?: "花漾字"
+            }
             mLlContainer.visibility = VISIBLE
         }
     }
