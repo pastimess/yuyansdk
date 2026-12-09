@@ -133,6 +133,10 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             onBufferDraw()
         }
         canvas.drawBitmap(mBuffer!!, 0f, 0f, null)
+        if (prefs.liquidGlassEnabled.getValue() && prefs.liquidGlassFlow.getValue() && prefs.liquidGlassOrb.getValue() > 0) {
+            mDrawPending = true
+            postInvalidateDelayed(500L)
+        }
     }
 
     override fun onBufferDraw() {
@@ -152,12 +156,16 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             canvas?.clipRect(mDirtyRect)
             canvas?.drawColor(0x00000000, PorterDuff.Mode.CLEAR)
             val env = instance
-            mNormalKeyTextSize = env.keyTextSize
-            mNormalKeyTextSizeSmall = env.keyTextSmallSize
-            val keyXMargin = mSoftKeyboard!!.keyXMargin
-            val glassGapY = if (prefs.liquidGlassEnabled.getValue()) (prefs.liquidGlassKeyGap.getValue() * resources.displayMetrics.density / 2f).toInt() else 0
+            val glassEnabled = prefs.liquidGlassEnabled.getValue()
+            val density = resources.displayMetrics.density
+            mNormalKeyTextSize = if (glassEnabled) (prefs.liquidGlassFontScale.getValue() * density).toInt() else env.keyTextSize
+            mNormalKeyTextSizeSmall = if (glassEnabled) (mNormalKeyTextSize * 0.58f).toInt() else env.keyTextSmallSize
+            val glassGap = if (glassEnabled) (prefs.liquidGlassKeyGap.getValue() * density / 2f).toInt() else 0
+            val keyXMargin = mSoftKeyboard!!.keyXMargin + glassGap
+            val glassGapY = glassGap
             val keyYMargin = (if(skbStyleMode == SkbStyleMode.Google && InputModeSwitcher.isQwert) mSoftKeyboard!!.keyYMargin * 1.5f
                 else mSoftKeyboard!!.keyYMargin.toFloat()) + glassGapY.toFloat()
+            if (glassEnabled) canvas?.let { drawLiquidGlassBackdrop(it) }
             for (softKeys in mSoftKeyboard!!.mKeyRows) {
                 for (softKey in softKeys) {
                     canvas?.let { drawSoftKey(it, softKey, keyXMargin, keyYMargin.toInt()) }
@@ -308,10 +316,11 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         val x = width * (0.25f + 0.5f * (0.5f + 0.5f * sin(phase * 2f * PI).toFloat()) )
         val y = height * (0.22f + 0.35f * (0.5f + 0.5f * sin((phase + 0.28f) * 2f * PI).toFloat()) )
         val saturation = prefs.liquidGlassSaturation.getValue().coerceIn(100, 220) / 165f
+        val blurSpread = prefs.liquidGlassBlur.getValue().coerceIn(0, 40) / 100f
         val alpha = (strength * 46f).toInt().coerceIn(0, 46)
         val orbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
-                x, y, max(width, height) * 0.62f,
+                x, y, max(width, height) * (0.48f + blurSpread),
                 intArrayOf(
                     Color.argb(alpha, (126 * saturation).toInt().coerceIn(0, 255), 194, 255),
                     Color.argb(alpha / 3, 154, 164, 255),
