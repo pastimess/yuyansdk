@@ -156,8 +156,8 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             mNormalKeyTextSizeSmall = env.keyTextSmallSize
             val keyXMargin = mSoftKeyboard!!.keyXMargin
             val glassGapY = if (prefs.liquidGlassEnabled.getValue()) (prefs.liquidGlassKeyGap.getValue() * resources.displayMetrics.density / 2f).toInt() else 0
-            val keyYMargin = (if(skbStyleMode == SkbStyleMode.Google && InputModeSwitcher.isQwert) mSoftKeyboard!!.keyYMargin * 1.5
-                else mSoftKeyboard!!.keyYMargin) + glassGapY
+            val keyYMargin = (if(skbStyleMode == SkbStyleMode.Google && InputModeSwitcher.isQwert) mSoftKeyboard!!.keyYMargin * 1.5f
+                else mSoftKeyboard!!.keyYMargin.toFloat()) + glassGapY.toFloat()
             for (softKeys in mSoftKeyboard!!.mKeyRows) {
                 for (softKey in softKeys) {
                     canvas?.let { drawSoftKey(it, softKey, keyXMargin, keyYMargin.toInt()) }
@@ -364,7 +364,7 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = borderWidth
-                color = Color.argb((borderAlpha / 100f * 255f).toInt(), 255, 255, 255)
+                this.color = Color.argb((borderAlpha / 100f * 255f).toInt(), 255, 255, 255)
             }
             canvas.drawRoundRect(bounds, radius, radius, border)
         }
