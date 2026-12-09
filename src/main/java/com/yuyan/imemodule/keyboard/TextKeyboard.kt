@@ -5,6 +5,12 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Paint.FontMetricsInt
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.os.SystemClock
 import android.graphics.PorterDuff
 import android.graphics.Rect
 import android.graphics.Typeface
@@ -24,6 +30,8 @@ import com.yuyan.imemodule.service.DictDecoder
 import com.yuyan.imemodule.singleton.EnvironmentSingleton.Companion.instance
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.PI
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withSave
 import com.yuyan.imemodule.prefs.behavior.SkbStyleMode
@@ -283,6 +291,96 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         }
     }
 
+    private fun drawLiquidGlassBackdrop(canvas: Canvas) {
+        if (!prefs.liquidGlassEnabled.getValue()) return
+        val darkness = prefs.liquidGlassDarkness.getValue().coerceIn(0, 60)
+        if (darkness > 0) {
+            val shade = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb((darkness * 1.15f).toInt().coerceIn(0, 150), 5, 14, 28)
+            }
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), shade)
+        }
+        val strength = prefs.liquidGlassOrb.getValue().coerceIn(0, 100) / 100f
+        if (strength <= 0f || width <= 0 || height <= 0) return
+        val speed = prefs.liquidGlassOrbSpeed.getValue().coerceIn(10, 60) * 1000f
+        val phase = if (prefs.liquidGlassFlow.getValue()) (SystemClock.uptimeMillis() % speed) / speed else 0f
+        val x = width * (0.25f + 0.5f * (0.5f + 0.5f * sin(phase * 2f * PI).toFloat()) )
+        val y = height * (0.22f + 0.35f * (0.5f + 0.5f * sin((phase + 0.28f) * 2f * PI).toFloat()) )
+        val saturation = prefs.liquidGlassSaturation.getValue().coerceIn(100, 220) / 165f
+        val alpha = (strength * 46f).toInt().coerceIn(0, 46)
+        val orbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                x, y, max(width, height) * 0.62f,
+                intArrayOf(
+                    Color.argb(alpha, (126 * saturation).toInt().coerceIn(0, 255), 194, 255),
+                    Color.argb(alpha / 3, 154, 164, 255),
+                    Color.TRANSPARENT
+                ),
+                floatArrayOf(0f, 0.52f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), orbPaint)
+    }
+
+    private fun drawLiquidGlassKey(canvas: Canvas, bounds: RectF, baseColor: Int, pressed: Boolean, radius: Float) {
+        val configuredOpacity = prefs.liquidGlassOpacity.getValue().coerceIn(4, 24)
+        val blur = prefs.liquidGlassBlur.getValue().coerceIn(0, 40)
+        val riskyBackground = configuredOpacity < 12 || blur > 30 || prefs.liquidGlassDarkness.getValue() < 12
+        val guard = prefs.liquidGlassOpacityGuard.getValue()
+        val opacity = if (guard && riskyBackground) max(configuredOpacity, 17) else configuredOpacity
+        val feedback = prefs.liquidGlassPressFeedback.getValue() / 100f
+        val alpha = ((opacity / 100f) * 255f * if (pressed) (1f + feedback * 0.45f) else 1f).toInt().coerceIn(0, 150)
+        val lightMode = prefs.liquidGlassLightMode.getValue()
+        val color = if (lightMode) Color.rgb(235, 246, 255) else baseColor
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                bounds.left, bounds.top, bounds.right, bounds.bottom,
+                Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color)),
+                Color.argb((alpha * 0.70f).toInt(), Color.red(color), Color.green(color), Color.blue(color)),
+                Shader.TileMode.CLAMP
+            )
+            val inner = prefs.liquidGlassInnerShadow.getValue() * resources.displayMetrics.density
+            if (inner > 0f) setShadowLayer(inner * 0.22f, 0f, inner * 0.10f, Color.argb(24, 0, 0, 0))
+        }
+        canvas.drawRoundRect(bounds, radius, radius, fill)
+        fill.clearShadowLayer()
+        fill.shader = null
+
+        val highlightStrength = prefs.liquidGlassHighlight.getValue() / 100f
+        val highlightAlpha = (highlightStrength * if (pressed) 118f else 78f).toInt()
+        val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                bounds.left, bounds.top, bounds.left, bounds.top + bounds.height() * 0.48f,
+                Color.argb(highlightAlpha, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRoundRect(bounds.left + 1f, bounds.top + 1f, bounds.right - 1f, bounds.top + bounds.height() * 0.48f, radius, radius, highlight)
+
+        val borderAlpha = prefs.liquidGlassBorderOpacity.getValue().coerceIn(0, 50)
+        val borderWidth = prefs.liquidGlassBorderWidth.getValue() / 10f * resources.displayMetrics.density
+        if (borderAlpha > 0 && borderWidth > 0f) {
+            val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = borderWidth
+                color = Color.argb((borderAlpha / 100f * 255f).toInt(), 255, 255, 255)
+            }
+            canvas.drawRoundRect(bounds, radius, radius, border)
+        }
+    }
+
+    private fun applyLiquidGlassTextShadow() {
+        val contrast = prefs.liquidGlassTextContrast.getValue().coerceIn(0, 100) / 100f
+        val enabled = prefs.liquidGlassAutoShadow.getValue()
+        val guard = prefs.liquidGlassOpacityGuard.getValue()
+        val opacity = prefs.liquidGlassOpacity.getValue()
+        val blur = prefs.liquidGlassBlur.getValue()
+        val risky = opacity < 12 || blur > 30
+        if (enabled || (guard && risky)) {
+            val alpha = (70 + contrast * 150f + if (risky) 30f else 0f).toInt().coerceIn(0, 245)
+            mPaint.setShadowLayer(1.2f + contrast * 2.8f, 0f, 0.8f, Color.argb(alpha, 0, 0, 0))
+        }
+    }
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         closing()
