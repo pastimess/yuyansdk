@@ -323,8 +323,11 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
                 .setView(ScrollView(context).apply { addView(layout) }).setNegativeButton("取消", null)
                 .setPositiveButton("保存") { _, _ ->
                     if (name.text.isNotBlank()) {
-                        FlowerTypefaceStyleManager.save(existingId, name.text.toString(), prefix.text.toString(), separator.text.toString(), suffix.text.toString(), mapping.text.toString())
-                        FlowerTypefaceStyleManager.applyDefault()
+                        val savedId = FlowerTypefaceStyleManager.save(existingId, name.text.toString(), prefix.text.toString(), separator.text.toString(), suffix.text.toString(), mapping.text.toString())
+                        // Saving from the editor should immediately apply the profile just saved,
+                        // including when editing a profile that was not previously the default.
+                        FlowerTypefaceStyleManager.setDefault(savedId)
+                        FlowerTypefaceStyleManager.apply(savedId)
                         CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom)
                         refreshLabel()
                     }
@@ -340,7 +343,16 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
                         0 -> { FlowerTypefaceStyleManager.apply(selected.id); CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom); refreshLabel() }
                         1 -> { FlowerTypefaceStyleManager.setDefault(selected.id); FlowerTypefaceStyleManager.apply(selected.id); CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom); refreshLabel() }
                         2 -> editor(selected.id)
-                        3 -> { FlowerTypefaceStyleManager.delete(selected.id); showFlowerTypefaceStyleManager() }
+                        3 -> {
+                            FlowerTypefaceStyleManager.delete(selected.id)
+                            if (FlowerTypefaceStyleManager.all().isEmpty()) {
+                                CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Disabled)
+                            } else if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Custom) {
+                                FlowerTypefaceStyleManager.applyDefault()
+                            }
+                            refreshLabel()
+                            showFlowerTypefaceStyleManager()
+                        }
                     }
                 }.setNegativeButton("取消", null).show()
             }.setPositiveButton("新增样式") { _, _ -> editor() }
