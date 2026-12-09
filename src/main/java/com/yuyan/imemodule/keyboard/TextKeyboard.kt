@@ -171,29 +171,48 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
     private fun drawSoftKey(canvas: Canvas, softKey: SoftKey, keyXMargin: Int, keyYMargin: Int) {
         val bg = GradientDrawable()
         bg.shape = GradientDrawable.RECTANGLE
-        bg.cornerRadius = keyRadius.toFloat() // 设置圆角半径
-        bg.setBounds(softKey.mLeft + keyXMargin, softKey.mTop + keyYMargin, softKey.mRight - keyXMargin, softKey.mBottom - keyYMargin)
-        if (softKey.pressed || (mService?.hasSelection == true && softKey.code == InputModeSwitcher.USER_KEYCODE_SELECT_MODE)) {
-            bg.setColor(mActiveTheme.keyPressHighlightColor)
-            bg.draw(canvas)
-        } else if (isKeyBorder) {
-            val background = when (softKey.code) {
-                KeyEvent.KEYCODE_ENTER -> mActiveTheme.accentKeyBackgroundColor
-                KeyEvent.KEYCODE_SPACE-> mActiveTheme.functionKeyBackgroundColor
-                else  -> mActiveTheme.keyBackgroundColor
-            }
-            bg.setColor(background)
-            bg.draw(canvas)
-        } else if(softKey.code == KeyEvent.KEYCODE_ENTER) {
-               bg.setColor(mActiveTheme.accentKeyBackgroundColor)
-               bg.shape = GradientDrawable.OVAL
-               val bgWidth = softKey.width() -  keyXMargin
-               val bgHeight = softKey.height() - keyYMargin
-               val radius = min(bgWidth, bgHeight)*3/4
-               val keyMarginX = (bgWidth - radius)/2
-               val keyMarginY = (bgHeight - radius)/2
+        val glassEnabled = prefs.liquidGlassEnabled.getValue()
+        val activePressed = softKey.pressed || (mService?.hasSelection == true && softKey.code == InputModeSwitcher.USER_KEYCODE_SELECT_MODE)
+        val background = when (softKey.code) {
+            KeyEvent.KEYCODE_ENTER -> mActiveTheme.accentKeyBackgroundColor
+            KeyEvent.KEYCODE_SPACE -> mActiveTheme.functionKeyBackgroundColor
+            else -> mActiveTheme.keyBackgroundColor
+        }
+        val density = resources.displayMetrics.density
+        val configuredHeight = prefs.liquidGlassKeyHeight.getValue() * density
+        val visualHeight = if (glassEnabled) min(softKey.height().toFloat(), configuredHeight) else softKey.height().toFloat()
+        val centerY = (softKey.mTop + softKey.mBottom) / 2f
+        val top = centerY - visualHeight / 2f + keyYMargin
+        val bottom = centerY + visualHeight / 2f - keyYMargin
+        val bounds = RectF((softKey.mLeft + keyXMargin).toFloat(), top, (softKey.mRight - keyXMargin).toFloat(), bottom)
+        val radius = if (glassEnabled) prefs.liquidGlassKeyRadius.getValue() * density else keyRadius.toFloat()
+        if (glassEnabled) {
+            val feedback = prefs.liquidGlassPressFeedback.getValue() / 100f
+            val scale = if (activePressed) 1f - feedback * 0.045f else 1f
+            canvas.save()
+            canvas.scale(scale, scale, bounds.centerX(), bounds.centerY())
+            drawLiquidGlassKey(canvas, bounds, background, activePressed, radius)
+            canvas.restore()
+        } else {
+            bg.cornerRadius = keyRadius.toFloat()
+            bg.setBounds(bounds.left.toInt(), bounds.top.toInt(), bounds.right.toInt(), bounds.bottom.toInt())
+            if (activePressed) {
+                bg.setColor(mActiveTheme.keyPressHighlightColor)
+                bg.draw(canvas)
+            } else if (isKeyBorder) {
+                bg.setColor(background)
+                bg.draw(canvas)
+            } else if (softKey.code == KeyEvent.KEYCODE_ENTER) {
+                bg.setColor(mActiveTheme.accentKeyBackgroundColor)
+                bg.shape = GradientDrawable.OVAL
+                val bgWidth = softKey.width() - keyXMargin
+                val bgHeight = softKey.height() - keyYMargin
+                val ovalRadius = min(bgWidth, bgHeight) * 3 / 4
+                val keyMarginX = (bgWidth - ovalRadius) / 2
+                val keyMarginY = (bgHeight - ovalRadius) / 2
                 bg.setBounds(softKey.mLeft + keyMarginX, softKey.mTop + keyMarginY, softKey.mRight - keyMarginX, softKey.mBottom - keyMarginY)
                 bg.draw(canvas)
+            }
         }
         var keyLabel = if(skbStyleMode == SkbStyleMode.Google){
             if(InputModeSwitcher.isLower) softKey.keyLabel.lowercase() else softKey.keyLabel
@@ -222,7 +241,9 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
                 SkbStyleMode.Google -> softKey.mRight - mPaint.measureText(keyLabelSmall) - keyXMargin * 2
             }
             val y = softKey.mTop + weightHeigth * 1.1f
+            if (glassEnabled) applyLiquidGlassTextShadow()
             canvas.drawText(keyLabelSmall, x, y, mPaint)
+            mPaint.clearShadowLayer()
         }
         if (null != keyIcon) {
             var  intrinsicWidth = keyIcon.intrinsicWidth
@@ -246,7 +267,9 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             val fontHeight = mFmi.bottom - mFmi.top
             val y = if(keyLabelSmall.isEmpty()) (softKey.mTop + softKey.mBottom) / 2.0f + fontHeight
             else  (softKey.mTop + softKey.mBottom) / 2.0f + fontHeight *1.5f
+            if (glassEnabled) applyLiquidGlassTextShadow()
             canvas.drawText(keyLabel, x, y, mPaint)
+            mPaint.clearShadowLayer()
         }
         if (keyboardMnemonic && !TextUtils.isEmpty(keyMnemonic)) {  //助记符位于中下方
             mPaint.color = textColor
@@ -254,7 +277,9 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             mPaint.textSize = mNormalKeyTextSizeSmall.toFloat() * 0.7f
             val x = softKey.mLeft + (softKey.width() - mPaint.measureText(keyMnemonic)) / 2.0f
             val y = softKey.mTop + weightHeigth * 3 + weightHeigth / 2.0f
+            if (glassEnabled) applyLiquidGlassTextShadow()
             canvas.drawText(keyMnemonic, x, y, mPaint)
+            mPaint.clearShadowLayer()
         }
     }
 
