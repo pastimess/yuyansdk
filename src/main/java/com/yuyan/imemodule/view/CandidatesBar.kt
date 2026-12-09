@@ -2,6 +2,8 @@ package com.yuyan.imemodule.view
 
 import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
@@ -138,6 +140,23 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
             (mRVCandidates.parent as ViewGroup).removeView(mRVCandidates)
         }
         var candidatesHeight = if (ThemeManager.prefs.liquidGlassEnabled.getValue()) dp(ThemeManager.prefs.liquidGlassCandidateHeight.getValue()) else instance.heightForCandidates
+        if (ThemeManager.prefs.liquidGlassEnabled.getValue()) {
+            val glass = ThemeManager.prefs
+            val opacity = glass.liquidGlassOpacity.getValue().coerceIn(4, 24)
+            val protectedOpacity = if (glass.liquidGlassOpacityGuard.getValue() && opacity < 12) 17 else opacity
+            val alpha = ((protectedOpacity + 5) * 255 / 100).coerceIn(0, 100)
+            mCandidatesDataContainer.background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(Color.argb(alpha, 230, 242, 255))
+                val borderAlpha = glass.liquidGlassBorderOpacity.getValue().coerceIn(0, 50)
+                if (borderAlpha > 0) setStroke(
+                    (glass.liquidGlassBorderWidth.getValue() / 10f * resources.displayMetrics.density).coerceAtLeast(0.5f).toInt(),
+                    Color.argb(borderAlpha * 255 / 100, 255, 255, 255)
+                )
+            }
+        } else {
+            mCandidatesDataContainer.background = null
+        }
         mComposingView.layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, instance.heightForcomposing)
         mRightArrowBtn.layoutParams = LinearLayout.LayoutParams(candidatesHeight, candidatesHeight, 0f).apply { marginEnd = dp(10) }
         candidatesData.layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, candidatesHeight)
