@@ -158,7 +158,8 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             val env = instance
             val glassEnabled = prefs.liquidGlassEnabled.getValue()
             val density = resources.displayMetrics.density
-            mNormalKeyTextSize = if (glassEnabled) (prefs.liquidGlassFontScale.getValue() * density).toInt() else env.keyTextSize
+            val scaledDensity = resources.displayMetrics.scaledDensity
+            mNormalKeyTextSize = if (glassEnabled) (prefs.liquidGlassFontScale.getValue() * scaledDensity).toInt() else env.keyTextSize
             mNormalKeyTextSizeSmall = if (glassEnabled) (mNormalKeyTextSize * 0.58f).toInt() else env.keyTextSmallSize
             val glassGap = if (glassEnabled) (prefs.liquidGlassKeyGap.getValue() * density / 2f).toInt() else 0
             val keyXMargin = mSoftKeyboard!!.keyXMargin + glassGap
