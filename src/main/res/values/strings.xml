@@ -277,4 +277,6 @@
     <string name="liquid_glass_preset_high">高对比</string>
     <string name="liquid_glass_preset_night">暗夜</string>
     <string name="liquid_glass_live_preview">实时预览</string>
+    <string name="liquid_glass_reset">重置 Liquid Glass 默认值</string>
+    <string name="liquid_glass_reset_summary">恢复清透预设的初始参数</string>
 </resources>
