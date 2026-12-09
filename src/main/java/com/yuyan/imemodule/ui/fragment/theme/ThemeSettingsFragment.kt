@@ -50,7 +50,7 @@ class ThemeSettingsFragment : ManagedPreferenceFragment(ThemeManager.prefs){
                 p.liquidGlassBorderOpacity.setValue(28); p.liquidGlassBorderWidth.setValue(9); p.liquidGlassHighlight.setValue(90)
                 p.liquidGlassInnerShadow.setValue(8); p.liquidGlassKeyRadius.setValue(18); p.liquidGlassKeyGap.setValue(6)
                 p.liquidGlassKeyHeight.setValue(48); p.liquidGlassCandidateHeight.setValue(42); p.liquidGlassPressFeedback.setValue(55)
-                p.liquidGlassFontScale.setValue(100); p.liquidGlassFlow.setValue(true); p.liquidGlassOrb.setValue(48)
+                p.liquidGlassFontScale.setValue(19); p.liquidGlassFlow.setValue(true); p.liquidGlassOrb.setValue(48)
                 p.liquidGlassOrbSpeed.setValue(38); p.liquidGlassDarkness.setValue(15); p.liquidGlassTextContrast.setValue(72)
                 p.liquidGlassAutoShadow.setValue(true); p.liquidGlassOpacityGuard.setValue(true); p.liquidGlassLightMode.setValue(false)
             }
@@ -59,7 +59,7 @@ class ThemeSettingsFragment : ManagedPreferenceFragment(ThemeManager.prefs){
                 p.liquidGlassBorderOpacity.setValue(32); p.liquidGlassBorderWidth.setValue(12); p.liquidGlassHighlight.setValue(65)
                 p.liquidGlassInnerShadow.setValue(20); p.liquidGlassKeyRadius.setValue(22); p.liquidGlassKeyGap.setValue(7)
                 p.liquidGlassKeyHeight.setValue(50); p.liquidGlassCandidateHeight.setValue(44); p.liquidGlassPressFeedback.setValue(62)
-                p.liquidGlassFontScale.setValue(100); p.liquidGlassFlow.setValue(true); p.liquidGlassOrb.setValue(30)
+                p.liquidGlassFontScale.setValue(19); p.liquidGlassFlow.setValue(true); p.liquidGlassOrb.setValue(30)
                 p.liquidGlassOrbSpeed.setValue(48); p.liquidGlassDarkness.setValue(30); p.liquidGlassTextContrast.setValue(82)
                 p.liquidGlassAutoShadow.setValue(true); p.liquidGlassOpacityGuard.setValue(true); p.liquidGlassLightMode.setValue(false)
             }
@@ -68,7 +68,7 @@ class ThemeSettingsFragment : ManagedPreferenceFragment(ThemeManager.prefs){
                 p.liquidGlassBorderOpacity.setValue(45); p.liquidGlassBorderWidth.setValue(15); p.liquidGlassHighlight.setValue(100)
                 p.liquidGlassInnerShadow.setValue(16); p.liquidGlassKeyRadius.setValue(16); p.liquidGlassKeyGap.setValue(5)
                 p.liquidGlassKeyHeight.setValue(50); p.liquidGlassCandidateHeight.setValue(46); p.liquidGlassPressFeedback.setValue(72)
-                p.liquidGlassFontScale.setValue(105); p.liquidGlassFlow.setValue(false); p.liquidGlassOrb.setValue(18)
+                p.liquidGlassFontScale.setValue(20); p.liquidGlassFlow.setValue(false); p.liquidGlassOrb.setValue(18)
                 p.liquidGlassOrbSpeed.setValue(60); p.liquidGlassDarkness.setValue(40); p.liquidGlassTextContrast.setValue(100)
                 p.liquidGlassAutoShadow.setValue(true); p.liquidGlassOpacityGuard.setValue(true); p.liquidGlassLightMode.setValue(false)
             }
@@ -77,7 +77,7 @@ class ThemeSettingsFragment : ManagedPreferenceFragment(ThemeManager.prefs){
                 p.liquidGlassBorderOpacity.setValue(30); p.liquidGlassBorderWidth.setValue(12); p.liquidGlassHighlight.setValue(55)
                 p.liquidGlassInnerShadow.setValue(18); p.liquidGlassKeyRadius.setValue(20); p.liquidGlassKeyGap.setValue(6)
                 p.liquidGlassKeyHeight.setValue(49); p.liquidGlassCandidateHeight.setValue(43); p.liquidGlassPressFeedback.setValue(60)
-                p.liquidGlassFontScale.setValue(100); p.liquidGlassFlow.setValue(true); p.liquidGlassOrb.setValue(24)
+                p.liquidGlassFontScale.setValue(19); p.liquidGlassFlow.setValue(true); p.liquidGlassOrb.setValue(24)
                 p.liquidGlassOrbSpeed.setValue(52); p.liquidGlassDarkness.setValue(56); p.liquidGlassTextContrast.setValue(94)
                 p.liquidGlassAutoShadow.setValue(true); p.liquidGlassOpacityGuard.setValue(true); p.liquidGlassLightMode.setValue(false)
             }
