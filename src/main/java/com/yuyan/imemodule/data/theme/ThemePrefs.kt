@@ -103,7 +103,7 @@ class ThemePrefs(sharedPreferences: SharedPreferences) :
     val liquidGlassKeyHeight = int(R.string.liquid_glass_key_height, "liquid_glass_key_height", 48, 36, 56, "dp")
     val liquidGlassCandidateHeight = int(R.string.liquid_glass_candidate_height, "liquid_glass_candidate_height", 42, 32, 56, "dp")
     val liquidGlassPressFeedback = int(R.string.liquid_glass_press_feedback, "liquid_glass_press_feedback", 58, 0, 100, "%")
-    val liquidGlassFontScale = int(R.string.liquid_glass_font_scale, "liquid_glass_font_scale", 100, 74, 116, "%")
+    val liquidGlassFontScale = int(R.string.liquid_glass_font_scale, "liquid_glass_font_scale", 19, 14, 22, "sp")
 
     val liquidGlassLighting = category(R.string.liquid_glass_lighting)
     val liquidGlassFlow = switch(R.string.liquid_glass_flow, "liquid_glass_flow", true)
