@@ -53,6 +53,10 @@ class ThemeFragment : Fragment() {
         }
     }
 
+    fun refreshLiquidGlassPreview() {
+        if (::previewUi.isInitialized) previewUi.setTheme(activeTheme)
+    }
+
     override fun onResume() {
         super.onResume()
         previewUi.setTheme(activeTheme)
