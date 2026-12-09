@@ -215,7 +215,7 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
                         val position = ids.indexOf(menuItem.itemId)
                         val select = flowerTypefaces[position]
                         mFlowerType.text = flowerTypefacesName[position]
-                        CustomConstant.flowerTypeface = select
+                        CustomConstant.setFlowerTypeface(select)
                         if (select == FlowerTypefaceMode.Disabled) {
                             mLlContainer.visibility = GONE
                         }
@@ -500,11 +500,18 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
      * 选择花漾字
      */
     fun showFlowerTypeface() {
-        if(CustomConstant.flowerTypeface == FlowerTypefaceMode.Disabled) {
+        val modes = arrayOf(
+            FlowerTypefaceMode.Mars, FlowerTypefaceMode.FlowerVine, FlowerTypefaceMode.Messy,
+            FlowerTypefaceMode.Germinate, FlowerTypefaceMode.Fog, FlowerTypefaceMode.ProhibitAccess,
+            FlowerTypefaceMode.Grass, FlowerTypefaceMode.Wind, FlowerTypefaceMode.Disabled
+        )
+        val names = resources.getStringArray(R.array.FlowerTypeface)
+        val mode = CustomConstant.flowerTypeface
+        if (mode == FlowerTypefaceMode.Disabled) {
             mLlContainer.visibility = GONE
         } else {
-            CustomConstant.flowerTypeface = FlowerTypefaceMode.Mars
-            mFlowerType.text = "焱暒妏"
+            val index = modes.indexOf(mode)
+            if (index >= 0 && index < names.size) mFlowerType.text = names[index]
             mLlContainer.visibility = VISIBLE
         }
     }

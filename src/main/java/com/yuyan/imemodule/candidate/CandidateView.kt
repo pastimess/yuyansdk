@@ -27,7 +27,6 @@ import com.yuyan.imemodule.service.ImeService
 import com.yuyan.imemodule.service.InputDispatcher
 import com.yuyan.imemodule.service.UserDictCandidateDeleter
 import com.yuyan.imemodule.singleton.EnvironmentSingleton.Companion.instance
-import com.yuyan.imemodule.utils.StringUtils
 import splitties.dimensions.dp
 import splitties.views.bottomPadding
 import splitties.views.leftPadding
@@ -249,7 +248,7 @@ class CandidateView(context: Context, private val service: ImeService) : IKeyboa
 
     private fun commitDecInfoText(resultText: String?) {
         resultText ?: return
-        service.commitText(StringUtils.converted2FlowerTypeface(resultText))
+        service.commitText(resultText)
         if (InputModeSwitcher.isEnglish){
             service.finishComposingText()
             if(appPrefs.input.abcSpaceAuto.getValue()) service.commitText(" ")

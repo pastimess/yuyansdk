@@ -95,7 +95,7 @@ fun onSettingsMenuClick(inputView: InputView, skbMenuMode: SkbMenuMode) {
             KeyboardManager.instance.switchKeyboard()
         }
         SkbMenuMode.FlowerTypeface -> {
-            CustomConstant.flowerTypeface = if(CustomConstant.flowerTypeface == FlowerTypefaceMode.Disabled) FlowerTypefaceMode.Mars else FlowerTypefaceMode.Disabled
+            CustomConstant.toggleFlowerTypeface()
             inputView.mSkbCandidatesBarView.showFlowerTypeface()
             KeyboardManager.instance.switchKeyboard()
         }
