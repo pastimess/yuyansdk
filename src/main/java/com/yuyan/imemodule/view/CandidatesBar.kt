@@ -295,11 +295,20 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
             mLlContainer.visibility = if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Disabled) GONE else VISIBLE
             mCandidatesMenuAdapter.notifyChanged()
         }
+
+        lateinit var managerDialog: AlertDialog
+
         fun editor(existingId: String? = null) {
             val old = existingId?.let { FlowerTypefaceStyleManager.find(it) }
-            val layout = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
+            val layout = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), dp(8), dp(20), dp(4))
+            }
             fun field(hintText: String, value: String = "") = EditText(context).apply {
-                hint = hintText; setText(value); isSingleLine = true
+                hint = hintText
+                setText(value)
+                isSingleLine = true
+                setPadding(dp(8), dp(8), dp(8), dp(8))
                 layout.addView(this, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             }
             val name = field("样式名称", old?.name.orEmpty())
@@ -310,7 +319,10 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
             val preview = TextView(context).apply { setPadding(0, dp(8), 0, dp(8)) }
             layout.addView(preview)
             fun updatePreview() {
-                preview.text = "预览：" + FlowerTypefaceStyleManager.previewValues(prefix.text.toString(), separator.text.toString(), suffix.text.toString(), mapping.text.toString())
+                preview.text = "预览：" + FlowerTypefaceStyleManager.previewValues(
+                    prefix.text.toString(), separator.text.toString(),
+                    suffix.text.toString(), mapping.text.toString()
+                )
             }
             val watcher = object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -319,46 +331,116 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
             }
             listOf(prefix, separator, suffix, mapping).forEach { it.addTextChangedListener(watcher) }
             updatePreview()
-            AlertDialog.Builder(context).setTitle(if (old == null) "新建花漾字样式" else "编辑花漾字样式")
-                .setView(ScrollView(context).apply { addView(layout) }).setNegativeButton("取消", null)
+
+            AlertDialog.Builder(context)
+                .setTitle(if (old == null) "新建花漾字样式" else "编辑花漾字样式")
+                .setView(ScrollView(context).apply { addView(layout) })
+                .setNegativeButton("取消", null)
                 .setPositiveButton("保存") { _, _ ->
-                    if (name.text.isNotBlank()) {
-                        val savedId = FlowerTypefaceStyleManager.save(existingId, name.text.toString(), prefix.text.toString(), separator.text.toString(), suffix.text.toString(), mapping.text.toString())
-                        // Saving from the editor should immediately apply the profile just saved,
-                        // including when editing a profile that was not previously the default.
+                    val styleName = name.text.toString().trim()
+                    if (styleName.isEmpty()) {
+                        android.widget.Toast.makeText(context, "请先填写样式名称", android.widget.Toast.LENGTH_SHORT).show()
+                    } else {
+                        val savedId = FlowerTypefaceStyleManager.save(
+                            existingId, styleName, prefix.text.toString(),
+                            separator.text.toString(), suffix.text.toString(), mapping.text.toString()
+                        )
                         FlowerTypefaceStyleManager.setDefault(savedId)
                         FlowerTypefaceStyleManager.apply(savedId)
                         CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom)
                         refreshLabel()
+                        managerDialog.dismiss()
+                        showFlowerTypefaceStyleManager()
                     }
-                }.show()
+                }
+                .show()
         }
+
         val styles = FlowerTypefaceStyleManager.all()
-        val labels = styles.map { it.name + if (it.id == FlowerTypefaceStyleManager.defaultId()) "（默认）" else "" }.toTypedArray()
-        AlertDialog.Builder(context).setTitle("自定义花漾字样式")
-            .setItems(labels) { _, index ->
-                val selected = styles[index]
-                AlertDialog.Builder(context).setTitle(selected.name).setItems(arrayOf("应用", "设为默认", "编辑", "删除")) { _, action ->
-                    when (action) {
-                        0 -> { FlowerTypefaceStyleManager.apply(selected.id); CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom); refreshLabel() }
-                        1 -> { FlowerTypefaceStyleManager.setDefault(selected.id); FlowerTypefaceStyleManager.apply(selected.id); CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom); refreshLabel() }
-                        2 -> editor(selected.id)
-                        3 -> {
-                            FlowerTypefaceStyleManager.delete(selected.id)
-                            if (FlowerTypefaceStyleManager.all().isEmpty()) {
-                                CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Disabled)
-                            } else if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Custom) {
-                                FlowerTypefaceStyleManager.applyDefault()
-                            }
-                            refreshLabel()
-                            showFlowerTypefaceStyleManager()
+        val listLayout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+        }
+
+        if (styles.isEmpty()) {
+            listLayout.addView(TextView(context).apply {
+                text = "还没有自定义样式，点击“新增样式”创建。"
+                setPadding(dp(8), dp(16), dp(8), dp(16))
+            })
+        }
+
+        styles.forEach { style ->
+            val item = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+            }
+            val isDefault = style.id == FlowerTypefaceStyleManager.defaultId()
+            item.addView(TextView(context).apply {
+                text = style.name + if (isDefault) "（默认）" else ""
+                textSize = 16f
+                setPadding(0, 0, 0, dp(6))
+            })
+            fun actionButton(label: String, action: () -> Unit) = android.widget.Button(context).apply {
+                text = label
+                textSize = 11f
+                minHeight = dp(40)
+                setPadding(dp(4), 0, dp(4), 0)
+                layoutParams = LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(4)
+                }
+                setOnClickListener { action() }
+            }
+            val firstActions = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            firstActions.addView(actionButton("编辑") { editor(style.id) })
+            firstActions.addView(actionButton("应用") {
+                FlowerTypefaceStyleManager.apply(style.id)
+                CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom)
+                refreshLabel()
+                managerDialog.dismiss()
+            })
+            val secondActions = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            secondActions.addView(actionButton("设为默认") {
+                FlowerTypefaceStyleManager.setDefault(style.id)
+                FlowerTypefaceStyleManager.apply(style.id)
+                CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom)
+                refreshLabel()
+                managerDialog.dismiss()
+                showFlowerTypefaceStyleManager()
+            })
+            secondActions.addView(actionButton("删除") {
+                AlertDialog.Builder(context)
+                    .setTitle("删除自定义样式")
+                    .setMessage("确定删除“${style.name}”吗？")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("删除") { _, _ ->
+                        FlowerTypefaceStyleManager.delete(style.id)
+                        if (FlowerTypefaceStyleManager.all().isEmpty()) {
+                            CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Disabled)
+                        } else if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Custom) {
+                            FlowerTypefaceStyleManager.applyDefault()
                         }
+                        refreshLabel()
+                        managerDialog.dismiss()
+                        showFlowerTypefaceStyleManager()
                     }
-                }.setNegativeButton("取消", null).show()
-            }.setPositiveButton("新增样式") { _, _ -> editor() }
-            .setNeutralButton("启用默认样式") { _, _ ->
-                if (styles.isNotEmpty()) { FlowerTypefaceStyleManager.applyDefault(); CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom); refreshLabel() } else editor()
-            }.setNegativeButton("关闭", null).show()
+                    .show()
+            })
+            item.addView(firstActions)
+            item.addView(secondActions)
+            listLayout.addView(item)
+            listLayout.addView(View(context).apply {
+                setBackgroundColor(0x22000000)
+                layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(1))
+            })
+        }
+
+        managerDialog = AlertDialog.Builder(context)
+            .setTitle("自定义花漾字样式管理")
+            .setView(ScrollView(context).apply { addView(listLayout) })
+            .setPositiveButton("新增样式") { _, _ -> editor() }
+            .setNegativeButton("关闭", null)
+            .create()
+        managerDialog.show()
     }
 
     /**
