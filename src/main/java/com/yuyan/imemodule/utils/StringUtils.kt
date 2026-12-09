@@ -3,6 +3,7 @@ package com.yuyan.imemodule.utils
 import com.yuyan.imemodule.application.CustomConstant
 import com.yuyan.imemodule.data.flower.FlowerTypefaceMode
 import com.yuyan.imemodule.data.flower.simplified2HotPreset
+import com.yuyan.imemodule.data.flower.FlowerTypefaceStyleManager
 import java.util.regex.Pattern
 
 object StringUtils {
@@ -107,6 +108,7 @@ object StringUtils {
      */
     fun converted2FlowerTypeface(src: String): String {
          return  when(CustomConstant.flowerTypeface) {
+             FlowerTypefaceMode.Custom -> FlowerTypefaceStyleManager.convert(src)
              FlowerTypefaceMode.Disabled -> {
                  src
              }
