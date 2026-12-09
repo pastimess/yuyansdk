@@ -169,6 +169,9 @@ class ImeSettingsFragment : CsPreferenceFragment() {
             }
             addCategory(R.string.keyboard) {
                 isIconSpaceReserved = false
+                addPreference("自定义花漾字样式管理", "创建、编辑、应用和管理自己的花漾字样式", R.drawable.ic_menu_flower) {
+                    showFlowerTypefaceManager()
+                }
                 addDestinationPreference(
                     R.string.theme,
                     R.drawable.ic_menu_theme,
