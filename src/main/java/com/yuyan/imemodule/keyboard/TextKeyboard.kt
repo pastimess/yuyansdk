@@ -3,6 +3,10 @@ package com.yuyan.imemodule.keyboard
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Paint
 import android.graphics.Paint.FontMetricsInt
 import android.graphics.PorterDuff
@@ -20,6 +24,7 @@ import com.yuyan.imemodule.entity.keyboard.SoftKeyToggle
 import com.yuyan.imemodule.entity.keyboard.SoftKeyboard
 import com.yuyan.imemodule.manager.InputModeSwitcher
 import com.yuyan.imemodule.prefs.AppPrefs
+import com.yuyan.imemodule.prefs.LiquidGlassPrefs
 import com.yuyan.imemodule.service.DictDecoder
 import com.yuyan.imemodule.singleton.EnvironmentSingleton.Companion.instance
 import kotlin.math.max
@@ -48,6 +53,17 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
     private var keyboardMnemonic = false
     protected var mDirtyRect = Rect()
     private var skbStyleMode: SkbStyleMode = prefs.skbStyleMode.getValue()
+    private val glassPrefs = LiquidGlassPrefs.get(context ?: throw IllegalArgumentException("TextKeyboard requires a context"))
+    private val glassBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glassBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glassHighlightPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glassOverlayPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var rainbowTextShader: Shader? = null
+    private var rainbowShaderWidth = 0
+    private val glassChangedListener: () -> Unit = {
+        mKeyboardChanged = true
+        invalidateKey()
+    }
 
     /**
      * 构造方法
@@ -58,6 +74,7 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         keyboardFontBold = prefs.keyboardFontBold.getValue()
         keyboardSymbol = prefs.keyboardSymbol.getValue()
         keyboardMnemonic = AppPrefs.getInstance().keyboardSetting.keyboardMnemonic.getValue()
+        glassPrefs.addOnChangedListener(glassChangedListener)
     }
 
     /**
@@ -169,31 +186,54 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
      * @param keyYMargin 按键上下边间距
      */
     private fun drawSoftKey(canvas: Canvas, softKey: SoftKey, keyXMargin: Int, keyYMargin: Int) {
-        val bg = GradientDrawable()
-        bg.shape = GradientDrawable.RECTANGLE
-        bg.cornerRadius = keyRadius.toFloat() // 设置圆角半径
-        bg.setBounds(softKey.mLeft + keyXMargin, softKey.mTop + keyYMargin, softKey.mRight - keyXMargin, softKey.mBottom - keyYMargin)
-        if (softKey.pressed || (mService?.hasSelection == true && softKey.code == InputModeSwitcher.USER_KEYCODE_SELECT_MODE)) {
-            bg.setColor(mActiveTheme.keyPressHighlightColor)
-            bg.draw(canvas)
-        } else if (isKeyBorder) {
-            val background = when (softKey.code) {
-                KeyEvent.KEYCODE_ENTER -> mActiveTheme.accentKeyBackgroundColor
-                KeyEvent.KEYCODE_SPACE-> mActiveTheme.functionKeyBackgroundColor
-                else  -> mActiveTheme.keyBackgroundColor
-            }
-            bg.setColor(background)
-            bg.draw(canvas)
-        } else if(softKey.code == KeyEvent.KEYCODE_ENTER) {
-               bg.setColor(mActiveTheme.accentKeyBackgroundColor)
-               bg.shape = GradientDrawable.OVAL
-               val bgWidth = softKey.width() -  keyXMargin
-               val bgHeight = softKey.height() - keyYMargin
-               val radius = min(bgWidth, bgHeight)*3/4
-               val keyMarginX = (bgWidth - radius)/2
-               val keyMarginY = (bgHeight - radius)/2
-                bg.setBounds(softKey.mLeft + keyMarginX, softKey.mTop + keyMarginY, softKey.mRight - keyMarginX, softKey.mBottom - keyMarginY)
-                bg.draw(canvas)
+        val gap = glassPrefs.keyGap * resources.displayMetrics.density
+        val left = softKey.mLeft + keyXMargin + gap / 2f
+        val top = softKey.mTop + keyYMargin + gap / 2f
+        val right = softKey.mRight - keyXMargin - gap / 2f
+        val bottom = softKey.mBottom - keyYMargin - gap / 2f
+        val radius = glassPrefs.keyRadius * resources.displayMetrics.density
+        val pressed = softKey.pressed || (mService?.hasSelection == true && softKey.code == InputModeSwitcher.USER_KEYCODE_SELECT_MODE)
+        val pressBoost = if (pressed) glassPrefs.pressStrength * 0.22f else 0f
+        val corner = RectF(left, top, right, bottom)
+
+        glassBackgroundPaint.style = Paint.Style.FILL
+        glassBackgroundPaint.color = Color.argb(
+            ((glassPrefs.glassBgAlpha + pressBoost).coerceIn(0f, 0.72f) * 255).toInt(), 255, 255, 255
+        )
+        glassBackgroundPaint.clearShadowLayer()
+        if (glassPrefs.shadowBlur > 0f) {
+            glassBackgroundPaint.setShadowLayer(
+                glassPrefs.shadowBlur * resources.displayMetrics.density, 0f,
+                resources.displayMetrics.density * 1.5f, Color.argb(72, 0, 0, 0)
+            )
+        }
+        canvas.drawRoundRect(corner, radius, radius, glassBackgroundPaint)
+        glassBackgroundPaint.clearShadowLayer()
+
+        glassOverlayPaint.style = Paint.Style.FILL
+        glassOverlayPaint.color = Color.argb((glassPrefs.bgDarken * 150f).toInt().coerceIn(0, 150), 0, 0, 0)
+        canvas.drawRoundRect(corner, radius, radius, glassOverlayPaint)
+        if (pressed) {
+            glassOverlayPaint.color = Color.argb((glassPrefs.pressStrength * 42f).toInt(), 255, 255, 255)
+            canvas.drawRoundRect(corner, radius, radius, glassOverlayPaint)
+        }
+
+        val highlightAlpha = (glassPrefs.highlight * 72f).toInt().coerceIn(0, 144)
+        if (highlightAlpha > 0) {
+            glassHighlightPaint.style = Paint.Style.FILL
+            glassHighlightPaint.shader = LinearGradient(
+                0f, top, 0f, top + (bottom - top) * 0.30f,
+                intArrayOf(Color.argb(highlightAlpha, 255, 255, 255), Color.TRANSPARENT),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(corner, radius, radius, glassHighlightPaint)
+            glassHighlightPaint.shader = null
+        }
+        if (glassPrefs.borderWidth > 0f && glassPrefs.borderAlpha > 0f) {
+            glassBorderPaint.style = Paint.Style.STROKE
+            glassBorderPaint.strokeWidth = glassPrefs.borderWidth * resources.displayMetrics.density
+            glassBorderPaint.color = Color.argb((glassPrefs.borderAlpha * 255).toInt(), 255, 255, 255)
+            canvas.drawRoundRect(corner, radius, radius, glassBorderPaint)
         }
         var keyLabel = if(skbStyleMode == SkbStyleMode.Google){
             if(InputModeSwitcher.isLower) softKey.keyLabel.lowercase() else softKey.keyLabel
@@ -206,13 +246,13 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             else if(skbStyleMode == SkbStyleMode.Google && softKey.code == InputModeSwitcher.USER_KEYCODE_CURSOR_DIRECTION && !DictDecoder.isCandidatesEmpty) null
             else softKey.keyIcon
         val weightHeigth = softKey.height() / 4f
-        val textColor = mActiveTheme.keyTextColor
+        val textColor = resolveGlassTextColor()
         if(softKey.code == KeyEvent.KEYCODE_SHIFT_LEFT && InputModeSwitcher.isChinese && !InputDispatcher.isFinish){
             keyLabel = "分词"
             keyIcon = null
         }
         if (keyboardSymbol && !TextUtils.isEmpty(keyLabelSmall)) {
-            mPaint.color = textColor
+            applyGlassTextPaint()
             mPaint.setTypeface(Typeface.DEFAULT)
             if(skbStyleMode == SkbStyleMode.Samsung)mPaint.alpha = 128
             mPaint.textSize = mNormalKeyTextSizeSmall.toFloat()
@@ -239,9 +279,9 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             keyIcon.setBounds(softKey.mLeft + marginLeft, softKey.mTop + marginTop, softKey.mRight - marginRight, softKey.mBottom - marginBottom)
             keyIcon.draw(canvas)
         } else if (!TextUtils.isEmpty(keyLabel)) { //Label位于中间
-            mPaint.color = textColor
+            applyGlassTextPaint()
             if(keyboardFontBold) mPaint.typeface = Typeface.DEFAULT_BOLD
-            mPaint.textSize =  mNormalKeyTextSize.toFloat()
+            mPaint.textSize = glassPrefs.keyFontSize * resources.displayMetrics.scaledDensity
             val x = softKey.mLeft + (softKey.width() - mPaint.measureText(keyLabel)) / 2.0f
             val fontHeight = mFmi.bottom - mFmi.top
             val y = if(keyLabelSmall.isEmpty()) (softKey.mTop + softKey.mBottom) / 2.0f + fontHeight
@@ -249,7 +289,7 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             canvas.drawText(keyLabel, x, y, mPaint)
         }
         if (keyboardMnemonic && !TextUtils.isEmpty(keyMnemonic)) {  //助记符位于中下方
-            mPaint.color = textColor
+            applyGlassTextPaint()
             mPaint.typeface = Typeface.DEFAULT
             mPaint.textSize = mNormalKeyTextSizeSmall.toFloat() * 0.7f
             val x = softKey.mLeft + (softKey.width() - mPaint.measureText(keyMnemonic)) / 2.0f
@@ -258,7 +298,42 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         }
     }
 
+    private fun resolveGlassTextColor(): Int = when (glassPrefs.textColorMode) {
+        1 -> Color.BLACK
+        2 -> glassPrefs.textCustomColor
+        else -> Color.WHITE
+    }
+
+    private fun applyGlassTextPaint() {
+        mPaint.alpha = 255
+        mPaint.color = resolveGlassTextColor()
+        mPaint.shader = null
+        if (glassPrefs.textColorMode == 3) {
+            if (rainbowTextShader == null || rainbowShaderWidth != width) {
+                rainbowShaderWidth = width.coerceAtLeast(1)
+                rainbowTextShader = LinearGradient(
+                    0f, 0f, rainbowShaderWidth.toFloat(), 0f,
+                    intArrayOf(Color.RED, 0xFFFF9800.toInt(), Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, 0xFF9C27B0.toInt()),
+                    null, Shader.TileMode.CLAMP
+                )
+            }
+            mPaint.shader = rainbowTextShader
+        }
+        val contrast = glassPrefs.textContrast
+        if (contrast > 0f) {
+            val luminance = Color.luminance(resolveGlassTextColor())
+            val shadowColor = if (luminance > 0.5f) Color.BLACK else Color.WHITE
+            mPaint.setShadowLayer(
+                (1f + contrast * 5f) * resources.displayMetrics.density, 0f, 0f,
+                Color.argb((contrast * 210f).toInt(), Color.red(shadowColor), Color.green(shadowColor), Color.blue(shadowColor))
+            )
+        } else {
+            mPaint.clearShadowLayer()
+        }
+    }
+
     override fun onDetachedFromWindow() {
+        glassPrefs.removeOnChangedListener(glassChangedListener)
         super.onDetachedFromWindow()
         closing()
     }
