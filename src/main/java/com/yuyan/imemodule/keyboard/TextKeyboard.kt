@@ -314,39 +314,16 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         }
     }
 
-    private fun resolveGlassTextColor(): Int = when (glassPrefs.textColorMode) {
-        1 -> Color.BLACK
-        2 -> glassPrefs.textCustomColor
-        else -> Color.WHITE
-    }
+    private fun resolveGlassTextColor(): Int = LiquidGlassTextStyle.color(glassPrefs)
 
     private fun applyGlassTextPaint() {
-        mPaint.alpha = 255
-        mPaint.color = resolveGlassTextColor()
-        mPaint.shader = null
-        if (glassPrefs.textColorMode == 3) {
-            if (rainbowTextShader == null || rainbowShaderWidth != width) {
-                rainbowShaderWidth = width.coerceAtLeast(1)
-                rainbowTextShader = LinearGradient(
-                    0f, 0f, rainbowShaderWidth.toFloat(), 0f,
-                    intArrayOf(Color.RED, 0xFFFF9800.toInt(), Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, 0xFF9C27B0.toInt()),
-                    null, Shader.TileMode.CLAMP
-                )
-            }
-            mPaint.shader = rainbowTextShader
-        }
-        val contrast = glassPrefs.textContrast
-        if (contrast > 0f) {
-            val resolvedColor = resolveGlassTextColor()
-            val luminance = (0.2126f * Color.red(resolvedColor) + 0.7152f * Color.green(resolvedColor) + 0.0722f * Color.blue(resolvedColor)) / 255f
-            val shadowColor = if (luminance > 0.5f) Color.BLACK else Color.WHITE
-            mPaint.setShadowLayer(
-                (1f + contrast * 5f) * resources.displayMetrics.density, 0f, 0f,
-                Color.argb((contrast * 210f).toInt(), Color.red(shadowColor), Color.green(shadowColor), Color.blue(shadowColor))
-            )
-        } else {
-            mPaint.clearShadowLayer()
-        }
+        LiquidGlassTextStyle.apply(
+            mPaint, glassPrefs,
+            width.toFloat().coerceAtLeast(1f),
+            height.toFloat().coerceAtLeast(1f),
+            resources.displayMetrics.density,
+            mActiveTheme.keyTextColor
+        )
     }
 
     override fun onDetachedFromWindow() {
