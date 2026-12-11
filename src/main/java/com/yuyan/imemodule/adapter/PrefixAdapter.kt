@@ -7,6 +7,8 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.yuyan.imemodule.R
 import com.yuyan.imemodule.data.theme.ThemeManager.activeTheme
+import com.yuyan.imemodule.prefs.LiquidGlassPrefs
+import com.yuyan.imemodule.prefs.LiquidGlassTextStyle
 import com.yuyan.imemodule.utils.StringUtils.sbc2dbcCase
 import com.yuyan.imemodule.view.popup.AutoScaleTextView
 
@@ -17,6 +19,7 @@ class PrefixAdapter(context: Context?, private val mDatas: Array<String>) :
     RecyclerView.Adapter<PrefixAdapter.SymbolTypeHolder>() {
     private val inflater: LayoutInflater = LayoutInflater.from(context)
     private val textColor: Int = activeTheme.keyTextColor
+    private val glassPrefs = LiquidGlassPrefs.get(context ?: throw IllegalArgumentException("PrefixAdapter requires context"))
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SymbolTypeHolder {
         val view = inflater.inflate(R.layout.sdk_item_list_alpha_symbol_noraml, parent, false)
@@ -25,6 +28,7 @@ class PrefixAdapter(context: Context?, private val mDatas: Array<String>) :
 
     override fun onBindViewHolder(holder: SymbolTypeHolder, position: Int) {
         holder.tvSymbolType.setText(sbc2dbcCase(mDatas[position]))
+        LiquidGlassTextStyle.apply(holder.tvSymbolType, glassPrefs, textColor)
     }
 
     override fun getItemCount(): Int {
@@ -36,6 +40,7 @@ class PrefixAdapter(context: Context?, private val mDatas: Array<String>) :
         init {
             tvSymbolType.scaleMode = AutoScaleTextView.Mode.Proportional
             tvSymbolType.setTextColor(textColor)
+            LiquidGlassTextStyle.apply(tvSymbolType, glassPrefs, textColor)
         }
     }
 }
