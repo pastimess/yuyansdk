@@ -188,6 +188,9 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
      * @param keyYMargin 按键上下边间距
      */
     private fun drawSoftKey(canvas: Canvas, softKey: SoftKey, keyXMargin: Int, keyYMargin: Int) {
+        // Spacer/placeholder keys have no hit area and must never receive a glass background or border.
+        if (softKey.width() <= 0 || softKey.height() <= 0 ||
+            softKey.mRight <= softKey.mLeft || softKey.mBottom <= softKey.mTop) return
         val glassEnabled = glassPrefs.isEnabled
         val density = resources.displayMetrics.density
         val gap = if (glassEnabled) glassPrefs.keyGap * density else 0f
@@ -199,6 +202,7 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         val top = softKey.mTop + keyYMargin + verticalInset + gap / 2f
         val right = softKey.mRight - keyXMargin - gap / 2f
         val bottom = softKey.mBottom - keyYMargin - verticalInset - gap / 2f
+        if (right <= left || bottom <= top) return
         val radius = if (glassEnabled) glassPrefs.keyRadius * resources.displayMetrics.density else 20f * resources.displayMetrics.density
         val pressed = softKey.pressed || (mService?.hasSelection == true && softKey.code == InputModeSwitcher.USER_KEYCODE_SELECT_MODE)
         val pressBoost = if (glassEnabled && pressed) glassPrefs.pressStrength * 0.22f else 0f
