@@ -1,6 +1,9 @@
 package com.yuyan.imemodule.service
 
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.inputmethodservice.InputMethodService
 import android.os.SystemClock
 import android.text.InputType
@@ -9,6 +12,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowManager
 import android.view.inputmethod.CursorAnchorInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -26,6 +30,7 @@ import com.yuyan.imemodule.keyboard.KeyboardManager
 import com.yuyan.imemodule.keyboard.container.ClipBoardContainer
 import com.yuyan.imemodule.manager.InputModeSwitcher
 import com.yuyan.imemodule.prefs.AppPrefs.Companion.getInstance
+import com.yuyan.imemodule.prefs.LiquidGlassPrefs
 import com.yuyan.imemodule.prefs.behavior.SkbMenuMode
 import com.yuyan.imemodule.singleton.EnvironmentSingleton
 import com.yuyan.imemodule.utils.KeyboardLoaderUtil
@@ -50,6 +55,8 @@ class ImeService : InputMethodService() {
     private lateinit var mInputView: IKeyboardView
     private var cursorMonitoring = false
     private val suppressedFrames = mutableSetOf<View>()
+    private var liquidGlassPrefs: LiquidGlassPrefs? = null
+    private val onLiquidGlassPrefsChanged: () -> Unit = { applyLiquidGlassWindowBlur() }
     // 光标前文本缓存，避免在按键处理中同步跨进程取文本
     private val textCache = EditorTextCache { currentInputConnection }
     // 方向键语义的光标移动，避免把按键事件交给宿主触发焦点导航
@@ -80,6 +87,10 @@ class ImeService : InputMethodService() {
 
     override fun onCreate() {
         super.onCreate()
+        liquidGlassPrefs = LiquidGlassPrefs.get(baseContext).also {
+            it.addOnChangedListener(onLiquidGlassPrefsChanged)
+        }
+        applyLiquidGlassWindowBlur()
         showVirtualKeyboardOnPhysicalKeyboard = getInstance().keyboardSetting.showVirtualKeyboardOnPhysicalKeyboard.getValue()
         addOnChangedListener(onThemeChangeListener)
         ClipboardHelper.onClipCopied = onClipCopiedListener
@@ -137,6 +148,7 @@ class ImeService : InputMethodService() {
     }
 
     override fun onStartInputView(editorInfo: EditorInfo, restarting: Boolean) {
+        applyLiquidGlassWindowBlur()
         applyFloatingWindowLayout()
         if (::mInputView.isInitialized) mInputView.onStartInputView(editorInfo, restarting)
         super.onStartInputView(editorInfo, restarting)
@@ -150,6 +162,7 @@ class ImeService : InputMethodService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        liquidGlassPrefs?.removeOnChangedListener(onLiquidGlassPrefsChanged)
         textCache.onFinishInput()
         DictDecoder.candidatesLiveData.removeObserver(candidatesObserver)
         getInstance().keyboardSetting.showVirtualKeyboardOnPhysicalKeyboard.unregisterOnChangeListener(showVirtualKeyboardOnPhysicalKeyboardListener)
@@ -212,12 +225,36 @@ class ImeService : InputMethodService() {
 
     override fun onConfigureWindow(win: Window, isFullscreen: Boolean, isCandidatesOnly: Boolean) {
         super.onConfigureWindow(win, isFullscreen, isCandidatesOnly)
+        applyLiquidGlassWindowBlur(win)
         applyFloatingWindowLayout(win, isCandidatesOnly)
     }
 
     fun applyFloatingWindowLayout() {
         val win = window?.window ?: return
         applyFloatingWindowLayout(win, false)
+    }
+
+    /**
+     * Adds only the blur-behind flag, preserving all flags configured by InputMethodService.
+     * True backdrop blur is supported by Android 12+; RenderEffect cannot blur another app's window.
+     */
+    private fun applyLiquidGlassWindowBlur(target: Window? = window?.window) {
+        val win = target ?: return
+        val glass = liquidGlassPrefs ?: return
+        win.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (glass.isEnabled && glass.glassBlur > 0f) {
+                win.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                val attributes = win.attributes
+                attributes.setBlurBehindRadius(glass.glassBlur.toInt().coerceIn(0, 60))
+                win.attributes = attributes
+            } else {
+                win.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                val attributes = win.attributes
+                attributes.setBlurBehindRadius(0)
+                win.attributes = attributes
+            }
+        }
     }
 
     /**
