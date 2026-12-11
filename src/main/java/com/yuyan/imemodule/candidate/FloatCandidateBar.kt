@@ -22,6 +22,8 @@ import com.yuyan.imemodule.keyboard.container.CandidatesContainer
 import com.yuyan.imemodule.manager.layout.CustomLinearLayoutManager
 import com.yuyan.imemodule.service.DictDecoder
 import com.yuyan.imemodule.singleton.EnvironmentSingleton.Companion.instance
+import com.yuyan.imemodule.prefs.LiquidGlassPrefs
+import com.yuyan.imemodule.prefs.LiquidGlassTextStyle
 import splitties.dimensions.dp
 
 /**
@@ -39,6 +41,30 @@ class FloatCandidateBar(context: Context?, attrs: AttributeSet?) : RelativeLayou
     private var activeCandidatePosition = RecyclerView.NO_POSITION
     private var firstVisiblePosition = 0
     private var displayedCandidates = DictDecoder.candidates
+    private val glassPrefs = LiquidGlassPrefs.get(context ?: throw IllegalArgumentException("FloatCandidateBar requires context"))
+    private val glassChangedListener: () -> Unit = {
+        post {
+            if (::mCandidatesAdapter.isInitialized) mCandidatesAdapter.notifyChanged()
+            applyGlassTextStyle()
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        glassPrefs.addOnChangedListener(glassChangedListener)
+        applyGlassTextStyle()
+    }
+
+    override fun onDetachedFromWindow() {
+        glassPrefs.removeOnChangedListener(glassChangedListener)
+        super.onDetachedFromWindow()
+    }
+
+    private fun applyGlassTextStyle() {
+        setBackgroundColor(LiquidGlassTextStyle.candidateBackground(glassPrefs))
+        if (::mComposingView.isInitialized) LiquidGlassTextStyle.apply(mComposingView, glassPrefs, ThemeManager.activeTheme.keyTextColor)
+        if (::mCandidatesAdapter.isInitialized) mCandidatesAdapter.notifyChanged()
+    }
 
     fun initialize(cvListener: CandidateViewListener) {
         mCvListener = cvListener
@@ -115,6 +141,7 @@ class FloatCandidateBar(context: Context?, attrs: AttributeSet?) : RelativeLayou
             candidates.subList(0, displayedCandidates.size) == displayedCandidates
         displayedCandidates = candidates
         mComposingView.text = composing
+        applyGlassTextStyle()
         if (!isAppend) {
             activeCandidatePosition = RecyclerView.NO_POSITION
             firstVisiblePosition = if (candidates.isEmpty()) 0 else {
@@ -222,12 +249,8 @@ class FloatCandidateBar(context: Context?, attrs: AttributeSet?) : RelativeLayou
     fun updateTheme(textColor: Int) {
         initCandidateView()
         mComposingView.setTextColor(textColor)
-        val drawable = GradientDrawable()
-        drawable.setShape(GradientDrawable.RECTANGLE)
-        drawable.setColor(ThemeManager.activeTheme.keyboardColor)
-        val cornerRadiusInPx = 20f
-        drawable.setCornerRadius(cornerRadiusInPx)
-        background = drawable
+        setBackgroundColor(LiquidGlassTextStyle.candidateBackground(glassPrefs))
+        applyGlassTextStyle()
         mCandidatesAdapter.notifyChanged()
     }
 }
