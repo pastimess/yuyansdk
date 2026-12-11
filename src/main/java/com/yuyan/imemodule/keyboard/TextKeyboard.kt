@@ -186,22 +186,23 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
      * @param keyYMargin 按键上下边间距
      */
     private fun drawSoftKey(canvas: Canvas, softKey: SoftKey, keyXMargin: Int, keyYMargin: Int) {
-        val gap = glassPrefs.keyGap * resources.displayMetrics.density
+        val glassEnabled = glassPrefs.isEnabled
+        val gap = if (glassEnabled) glassPrefs.keyGap * resources.displayMetrics.density else 0f
         val left = softKey.mLeft + keyXMargin + gap / 2f
         val top = softKey.mTop + keyYMargin + gap / 2f
         val right = softKey.mRight - keyXMargin - gap / 2f
         val bottom = softKey.mBottom - keyYMargin - gap / 2f
-        val radius = glassPrefs.keyRadius * resources.displayMetrics.density
+        val radius = if (glassEnabled) glassPrefs.keyRadius * resources.displayMetrics.density else keyRadius.toFloat()
         val pressed = softKey.pressed || (mService?.hasSelection == true && softKey.code == InputModeSwitcher.USER_KEYCODE_SELECT_MODE)
-        val pressBoost = if (pressed) glassPrefs.pressStrength * 0.22f else 0f
+        val pressBoost = if (glassEnabled && pressed) glassPrefs.pressStrength * 0.22f else 0f
         val corner = RectF(left, top, right, bottom)
 
         glassBackgroundPaint.style = Paint.Style.FILL
-        glassBackgroundPaint.color = Color.argb(
+        glassBackgroundPaint.color = if (glassEnabled) Color.argb(
             ((glassPrefs.glassBgAlpha + pressBoost).coerceIn(0f, 0.72f) * 255).toInt(), 255, 255, 255
-        )
+        ) else if (pressed) mActiveTheme.keyPressHighlightColor else mActiveTheme.keyBackgroundColor
         glassBackgroundPaint.clearShadowLayer()
-        if (glassPrefs.shadowBlur > 0f) {
+        if (glassEnabled && glassPrefs.shadowBlur > 0f) {
             glassBackgroundPaint.setShadowLayer(
                 glassPrefs.shadowBlur * resources.displayMetrics.density, 0f,
                 resources.displayMetrics.density * 1.5f, Color.argb(72, 0, 0, 0)
@@ -211,14 +212,14 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         glassBackgroundPaint.clearShadowLayer()
 
         glassOverlayPaint.style = Paint.Style.FILL
-        glassOverlayPaint.color = Color.argb((glassPrefs.bgDarken * 150f).toInt().coerceIn(0, 150), 0, 0, 0)
+        glassOverlayPaint.color = Color.argb(if (glassEnabled) (glassPrefs.bgDarken * 150f).toInt().coerceIn(0, 150) else 0, 0, 0, 0)
         canvas.drawRoundRect(corner, radius, radius, glassOverlayPaint)
-        if (pressed) {
+        if (glassEnabled && pressed) {
             glassOverlayPaint.color = Color.argb((glassPrefs.pressStrength * 42f).toInt(), 255, 255, 255)
             canvas.drawRoundRect(corner, radius, radius, glassOverlayPaint)
         }
 
-        val highlightAlpha = (glassPrefs.highlight * 72f).toInt().coerceIn(0, 144)
+        val highlightAlpha = if (glassEnabled) (glassPrefs.highlight * 72f).toInt().coerceIn(0, 144) else 0
         if (highlightAlpha > 0) {
             glassHighlightPaint.style = Paint.Style.FILL
             glassHighlightPaint.shader = LinearGradient(
@@ -229,7 +230,7 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             canvas.drawRoundRect(corner, radius, radius, glassHighlightPaint)
             glassHighlightPaint.shader = null
         }
-        if (glassPrefs.borderWidth > 0f && glassPrefs.borderAlpha > 0f) {
+        if (glassEnabled && glassPrefs.borderWidth > 0f && glassPrefs.borderAlpha > 0f) {
             glassBorderPaint.style = Paint.Style.STROKE
             glassBorderPaint.strokeWidth = glassPrefs.borderWidth * resources.displayMetrics.density
             glassBorderPaint.color = Color.argb((glassPrefs.borderAlpha * 255).toInt(), 255, 255, 255)
