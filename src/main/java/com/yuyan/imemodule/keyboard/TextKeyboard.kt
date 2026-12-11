@@ -192,7 +192,7 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         val top = softKey.mTop + keyYMargin + gap / 2f
         val right = softKey.mRight - keyXMargin - gap / 2f
         val bottom = softKey.mBottom - keyYMargin - gap / 2f
-        val radius = if (glassEnabled) glassPrefs.keyRadius * resources.displayMetrics.density else keyRadius.toFloat()
+        val radius = if (glassEnabled) glassPrefs.keyRadius * resources.displayMetrics.density else 20f * resources.displayMetrics.density
         val pressed = softKey.pressed || (mService?.hasSelection == true && softKey.code == InputModeSwitcher.USER_KEYCODE_SELECT_MODE)
         val pressBoost = if (glassEnabled && pressed) glassPrefs.pressStrength * 0.22f else 0f
         val corner = RectF(left, top, right, bottom)
