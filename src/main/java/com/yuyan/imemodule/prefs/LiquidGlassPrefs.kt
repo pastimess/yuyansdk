@@ -64,7 +64,7 @@ class LiquidGlassPrefs private constructor(context: Context) {
         set(value) = putFloat(KEY_BG_DARKEN, value, 0f, 1f)
 
     var textColorMode: Int
-        get() = preferences.getInt(KEY_TEXT_COLOR_MODE, 0).coerceIn(0, 3)
+        get() = preferences.getInt(KEY_TEXT_COLOR_MODE, 0).coerceIn(0, 5)
         set(value) = preferences.edit().putInt(KEY_TEXT_COLOR_MODE, value.coerceIn(0, 3)).apply()
     var textCustomColor: Int
         get() = preferences.getInt(KEY_TEXT_CUSTOM_COLOR, 0xFFFFFFFF.toInt())
