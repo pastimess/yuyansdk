@@ -44,6 +44,7 @@ import com.yuyan.imemodule.keyboard.target.PhraseEditTarget
 import com.yuyan.imemodule.keyboard.target.TextTarget
 import com.yuyan.imemodule.manager.InputModeSwitcher
 import com.yuyan.imemodule.prefs.AppPrefs.Companion.getInstance
+import com.yuyan.imemodule.prefs.LiquidGlassPrefs
 import com.yuyan.imemodule.prefs.InputFeedbacks
 import com.yuyan.imemodule.prefs.behavior.KeyboardOneHandedMod
 import com.yuyan.imemodule.prefs.behavior.PopupMenuMode
@@ -237,14 +238,19 @@ class InputView(context: Context, private val service: ImeService) : IKeyboardVi
         }
         val keyTextColor = activeTheme.keyTextColor
         val env = EnvironmentSingleton.instance
-        val background = activeTheme.backgroundDrawable(ThemeManager.prefs.keyBorder.getValue())
-        if (background is BitmapDrawable) {
-            val scaledBitmap = background.bitmap.scale(env.skbWidth, env.inputAreaHeight)
-            mSkbRoot.background = scaledBitmap.toDrawable(context.resources).apply {
-                colorFilter = background.colorFilter
-            }
+        if (LiquidGlassPrefs.get(context).isEnabled) {
+            // Let the IME window expose the host app surface to Android's blur-behind compositor.
+            mSkbRoot.setBackgroundColor(Color.TRANSPARENT)
         } else {
-            mSkbRoot.background = background
+            val background = activeTheme.backgroundDrawable(ThemeManager.prefs.keyBorder.getValue())
+            if (background is BitmapDrawable) {
+                val scaledBitmap = background.bitmap.scale(env.skbWidth, env.inputAreaHeight)
+                mSkbRoot.background = scaledBitmap.toDrawable(context.resources).apply {
+                    colorFilter = background.colorFilter
+                }
+            } else {
+                mSkbRoot.background = background
+            }
         }
         mSkbCandidatesBarView.updateTheme(keyTextColor)
         if (::mOnehandHoderLayout.isInitialized) {
