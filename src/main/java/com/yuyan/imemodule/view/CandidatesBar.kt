@@ -75,7 +75,7 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
     private var isBarMenuEditMode: Boolean = false
     private var isBarMenuDragging: Boolean = false
     private var isMenuSettingActive: Boolean = false
-    private val liquidGlassPrefs = LiquidGlassPrefs.get(context)
+    private val liquidGlassPrefs = LiquidGlassPrefs.get(context ?: throw IllegalArgumentException("CandidatesBar requires a context"))
     private val liquidGlassChangedListener: () -> Unit = {
         post {
             if (::mCandidatesAdapter.isInitialized) mCandidatesAdapter.notifyChanged()
