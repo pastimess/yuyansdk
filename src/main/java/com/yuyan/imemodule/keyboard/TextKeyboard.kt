@@ -10,6 +10,7 @@ import android.graphics.Shader
 import android.graphics.Paint
 import android.graphics.Paint.FontMetricsInt
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -291,9 +292,25 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             val marginRight = softKey.width() - intrinsicWidth - marginLeft
             val marginTop = (softKey.height() - intrinsicHeight) / 2
             val marginBottom = softKey.height() - intrinsicHeight - marginTop
-            keyIcon.setTint(mActiveTheme.keyTextColor)
             keyIcon.setBounds(softKey.mLeft + marginLeft, softKey.mTop + marginTop, softKey.mRight - marginRight, softKey.mBottom - marginBottom)
-            keyIcon.draw(canvas)
+            val iconBounds = RectF(
+                (softKey.mLeft + marginLeft).toFloat(), (softKey.mTop + marginTop).toFloat(),
+                (softKey.mRight - marginRight).toFloat(), (softKey.mBottom - marginBottom).toFloat()
+            )
+            if (glassPrefs.textColorMode in 3..5) {
+                // Render the drawable as an alpha mask so gradient modes cover function-key icons too.
+                val layer = canvas.saveLayer(iconBounds, null)
+                keyIcon.setTint(Color.WHITE)
+                keyIcon.draw(canvas)
+                applyGlassTextPaint()
+                mPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+                canvas.drawRect(iconBounds, mPaint)
+                mPaint.xfermode = null
+                canvas.restoreToCount(layer)
+            } else {
+                keyIcon.setTint(resolveGlassTextColor())
+                keyIcon.draw(canvas)
+            }
         } else if (!TextUtils.isEmpty(keyLabel)) { //Label位于中间
             applyGlassTextPaint()
             if(keyboardFontBold) mPaint.typeface = Typeface.DEFAULT_BOLD
