@@ -28,6 +28,8 @@ import com.yuyan.imemodule.data.theme.ThemeManager
 import com.yuyan.imemodule.entity.SkbFunItem
 import com.yuyan.imemodule.prefs.AppPrefs
 import com.yuyan.imemodule.prefs.InputFeedbacks
+import com.yuyan.imemodule.prefs.LiquidGlassPrefs
+import com.yuyan.imemodule.prefs.LiquidGlassTextStyle
 import com.yuyan.imemodule.prefs.behavior.KeyboardOneHandedMod
 import com.yuyan.imemodule.prefs.behavior.SkbMenuMode
 import com.yuyan.imemodule.service.DictDecoder
@@ -73,6 +75,33 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
     private var isBarMenuEditMode: Boolean = false
     private var isBarMenuDragging: Boolean = false
     private var isMenuSettingActive: Boolean = false
+    private val liquidGlassPrefs = LiquidGlassPrefs.get(context)
+    private val liquidGlassChangedListener: () -> Unit = {
+        post {
+            if (::mCandidatesAdapter.isInitialized) mCandidatesAdapter.notifyChanged()
+            applyLiquidGlassTextStyle()
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        liquidGlassPrefs.addOnChangedListener(liquidGlassChangedListener)
+        applyLiquidGlassTextStyle()
+    }
+
+    override fun onDetachedFromWindow() {
+        liquidGlassPrefs.removeOnChangedListener(liquidGlassChangedListener)
+        super.onDetachedFromWindow()
+    }
+
+    private fun applyLiquidGlassTextStyle() {
+        val prefs = liquidGlassPrefs
+        setBackgroundColor(LiquidGlassTextStyle.candidateBackground(prefs))
+        if (::mComposingView.isInitialized) LiquidGlassTextStyle.apply(mComposingView, prefs, ThemeManager.activeTheme.keyTextColor)
+        if (::mHeaderTitle.isInitialized) LiquidGlassTextStyle.apply(mHeaderTitle, prefs, ThemeManager.activeTheme.keyTextColor)
+        if (::mFlowerType.isInitialized) LiquidGlassTextStyle.apply(mFlowerType, prefs, ThemeManager.activeTheme.keyTextColor)
+        if (::mCandidatesAdapter.isInitialized) mCandidatesAdapter.notifyChanged()
+    }
 
     fun initialize(cvListener: CandidateViewListener) {
         mCvListener = cvListener
@@ -432,6 +461,7 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
      */
     fun showCandidates() {
         mComposingView.text = DictDecoder.composingStrForDisplay
+        applyLiquidGlassTextStyle()
         val container = KeyboardManager.instance.currentContainer
         isMenuSettingActive = container !is InputBaseContainer
         updateMenuSettingIcon()
@@ -538,6 +568,7 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
         mCandidatesAdapter.notifyChanged()
         mCandidatesMenuAdapter.notifyChanged()
         mFlowerType.setTextColor(textColor)
+        applyLiquidGlassTextStyle()
     }
 
     private companion object {
