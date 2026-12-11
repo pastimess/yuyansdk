@@ -1,6 +1,8 @@
 package com.yuyan.imemodule.application
 
+import androidx.preference.PreferenceManager
 import com.yuyan.imemodule.data.flower.FlowerTypefaceMode
+import com.yuyan.imemodule.data.flower.FlowerTypefaceStyleManager
 import com.yuyan.imemodule.prefs.AppPrefs
 
 /**
@@ -29,6 +31,26 @@ object CustomConstant {
 
     fun restoreFlowerTypefacePreferences() {
         val prefs = AppPrefs.getInstance().internal
+        val legacy = PreferenceManager.getDefaultSharedPreferences(Launcher.instance.context)
+
+        // Migrate the previous release's saved default mode and simple custom decorations once.
+        if (!legacy.contains("flower_typeface_mode")) {
+            legacy.getString("flower_typeface_default", null)?.let { oldMode ->
+                runCatching { FlowerTypefaceMode.valueOf(oldMode) }.getOrNull()?.let {
+                    prefs.flowerTypefaceMode.setValue(it.name)
+                }
+            }
+        }
+        if (prefs.flowerTypefaceStyles.getValue() == "[]") {
+            val prefix = legacy.getString("flower_custom_prefix", "").orEmpty()
+            val separator = legacy.getString("flower_custom_separator", "").orEmpty()
+            val suffix = legacy.getString("flower_custom_suffix", "").orEmpty()
+            if (prefix.isNotEmpty() || separator.isNotEmpty() || suffix.isNotEmpty()) {
+                val migratedId = FlowerTypefaceStyleManager.save(null, "旧版自定义", prefix, separator, suffix, "")
+                FlowerTypefaceStyleManager.setDefault(migratedId)
+            }
+        }
+
         lastFlowerTypeface = runCatching {
             FlowerTypefaceMode.valueOf(prefs.flowerTypefaceMode.getValue())
         }.getOrDefault(FlowerTypefaceMode.Mars).let {
