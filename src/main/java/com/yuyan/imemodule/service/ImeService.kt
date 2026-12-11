@@ -208,12 +208,8 @@ class ImeService : InputMethodService() {
 
     override fun setInputView(view: View) {
         (view.parent as? ViewGroup)?.removeView(view)
+        // Keep the IME view at its measured keyboard height; never expand the IME window to the screen.
         super.setInputView(view)
-        val layoutParams = view.layoutParams
-        if (layoutParams != null && layoutParams.height != ViewGroup.LayoutParams.MATCH_PARENT) {
-            layoutParams.height = ViewGroup.LayoutParams.MATCH_PARENT
-            view.setLayoutParams(layoutParams)
-        }
     }
 
     override fun setCandidatesView(view: View?) {
@@ -240,6 +236,8 @@ class ImeService : InputMethodService() {
      */
     private fun applyLiquidGlassWindowBlur(target: Window? = window?.window) {
         val win = target ?: return
+        // Taps outside the measured keyboard area must continue to reach the host app.
+        win.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
         val glass = liquidGlassPrefs ?: return
         win.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -272,7 +270,8 @@ class ImeService : InputMethodService() {
         val inputViewRequired = isInputViewRequired()
         val fillWindow = EnvironmentSingleton.instance.keyboardModeFloat &&
                 (inputViewRequired || !isCandidatesOnly)
-        val targetHeight = if (fillWindow) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
+        // The IME window is never full-screen: touchable bounds are reported separately in onComputeInsets().
+        val targetHeight = ViewGroup.LayoutParams.WRAP_CONTENT
         win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, targetHeight)
         val inputFrame = if (::inputView.isInitialized) inputView.parent as? ViewGroup else null
         inputFrame?.layoutParams?.let { lp ->
