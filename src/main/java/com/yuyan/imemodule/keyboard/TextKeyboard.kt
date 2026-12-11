@@ -200,7 +200,7 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         glassBackgroundPaint.style = Paint.Style.FILL
         glassBackgroundPaint.color = if (glassEnabled) Color.argb(
             ((glassPrefs.glassBgAlpha + pressBoost).coerceIn(0f, 0.72f) * 255).toInt(), 255, 255, 255
-        ) else if (pressed) mActiveTheme.keyPressHighlightColor else mActiveTheme.keyBackgroundColor
+) else if (pressed) Color.argb(48, 255, 255, 255) else Color.argb(20, 255, 255, 255)
         glassBackgroundPaint.clearShadowLayer()
         if (glassEnabled && glassPrefs.shadowBlur > 0f) {
             glassBackgroundPaint.setShadowLayer(
