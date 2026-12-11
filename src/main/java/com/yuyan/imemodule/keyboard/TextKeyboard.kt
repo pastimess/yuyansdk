@@ -187,11 +187,16 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
      */
     private fun drawSoftKey(canvas: Canvas, softKey: SoftKey, keyXMargin: Int, keyYMargin: Int) {
         val glassEnabled = glassPrefs.isEnabled
-        val gap = if (glassEnabled) glassPrefs.keyGap * resources.displayMetrics.density else 0f
+        val density = resources.displayMetrics.density
+        val gap = if (glassEnabled) glassPrefs.keyGap * density else 0f
+        val availableHeight = (softKey.height() - keyYMargin * 2).toFloat().coerceAtLeast(0f)
+        // keyHeight affects only the visible glass cap; hit boxes and keyboard measurements stay intact.
+        val visualHeight = if (glassEnabled) min(availableHeight, glassPrefs.keyHeight * density) else availableHeight
+        val verticalInset = ((availableHeight - visualHeight) / 2f).coerceAtLeast(0f)
         val left = softKey.mLeft + keyXMargin + gap / 2f
-        val top = softKey.mTop + keyYMargin + gap / 2f
+        val top = softKey.mTop + keyYMargin + verticalInset + gap / 2f
         val right = softKey.mRight - keyXMargin - gap / 2f
-        val bottom = softKey.mBottom - keyYMargin - gap / 2f
+        val bottom = softKey.mBottom - keyYMargin - verticalInset - gap / 2f
         val radius = if (glassEnabled) glassPrefs.keyRadius * resources.displayMetrics.density else 20f * resources.displayMetrics.density
         val pressed = softKey.pressed || (mService?.hasSelection == true && softKey.code == InputModeSwitcher.USER_KEYCODE_SELECT_MODE)
         val pressBoost = if (glassEnabled && pressed) glassPrefs.pressStrength * 0.22f else 0f
