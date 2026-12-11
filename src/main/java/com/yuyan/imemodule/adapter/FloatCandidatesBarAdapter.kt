@@ -13,6 +13,8 @@ import com.yuyan.imemodule.callback.OnRecyclerItemClickListener
 import com.yuyan.imemodule.data.theme.ThemeManager.activeTheme
 import com.yuyan.imemodule.service.DictDecoder
 import com.yuyan.imemodule.singleton.EnvironmentSingleton.Companion.instance
+import com.yuyan.imemodule.prefs.LiquidGlassPrefs
+import com.yuyan.imemodule.prefs.LiquidGlassTextStyle
 
 /**
  * 候选词界面适配器
@@ -20,6 +22,7 @@ import com.yuyan.imemodule.singleton.EnvironmentSingleton.Companion.instance
 class FloatCandidatesBarAdapter(context: Context?) :
     RecyclerView.Adapter<FloatCandidatesBarAdapter.SymbolHolder>() {
     private val inflater: LayoutInflater = LayoutInflater.from(context)
+    private val glassPrefs = LiquidGlassPrefs.get(context ?: throw IllegalArgumentException("FloatCandidatesBarAdapter requires context"))
     private var mOnItemClickListener: OnRecyclerItemClickListener? = null
     private var activeCandidatePosition = RecyclerView.NO_POSITION
     private var firstVisiblePosition = 0
@@ -63,8 +66,8 @@ class FloatCandidatesBarAdapter(context: Context?) :
         } else {
             activeTheme.keyTextColor
         }
-        holder.textViewIndex.setTextColor(textColor)
-        holder.textViewCandidate.setTextColor(textColor)
+        LiquidGlassTextStyle.apply(holder.textViewIndex, glassPrefs, textColor)
+        LiquidGlassTextStyle.apply(holder.textViewCandidate, glassPrefs, textColor)
     }
 
     override fun getItemCount(): Int {
