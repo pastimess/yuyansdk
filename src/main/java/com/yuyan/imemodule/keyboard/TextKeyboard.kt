@@ -322,7 +322,8 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         }
         val contrast = glassPrefs.textContrast
         if (contrast > 0f) {
-            val luminance = Color.luminance(resolveGlassTextColor())
+            val resolvedColor = resolveGlassTextColor()
+            val luminance = (0.2126f * Color.red(resolvedColor) + 0.7152f * Color.green(resolvedColor) + 0.0722f * Color.blue(resolvedColor)) / 255f
             val shadowColor = if (luminance > 0.5f) Color.BLACK else Color.WHITE
             mPaint.setShadowLayer(
                 (1f + contrast * 5f) * resources.displayMetrics.density, 0f, 0f,
