@@ -18,6 +18,8 @@ import com.yuyan.imemodule.database.entry.SideSymbol
 import com.yuyan.imemodule.entity.keyboard.SoftKey
 import com.yuyan.imemodule.manager.InputModeSwitcher
 import com.yuyan.imemodule.prefs.InputFeedbacks
+import com.yuyan.imemodule.prefs.LiquidGlassPrefs
+import com.yuyan.imemodule.prefs.LiquidGlassTextStyle
 import com.yuyan.imemodule.service.DictDecoder
 import com.yuyan.imemodule.singleton.EnvironmentSingleton
 import com.yuyan.imemodule.utils.AppUtil
@@ -44,12 +46,30 @@ open class T9TextContainer(context: Context?, skbValue: Int = 0) : InputBaseCont
     val skbLayout: Int
         get() = mSkbValue
     private val mSideSymbolsPinyin:List<SideSymbol>
+    private val glassPrefs = LiquidGlassPrefs.get(getContext())
+    private val glassChangedListener: () -> Unit = {
+        post {
+            mRVLeftPrefix.setBackgroundColor(LiquidGlassTextStyle.candidateBackground(glassPrefs))
+            if (mMajorView != null) updateSymbolListView()
+        }
+    }
     // 键盘、候选词界面上符号(T9左侧、手写右侧)、候选拼音ListView
     private val mRVLeftPrefix : SwipeRecyclerView = inflate(getContext(), R.layout.sdk_view_rv_prefix, null) as SwipeRecyclerView
     private val mLlAddSymbol : LinearLayout = LinearLayout(context).apply{
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT).apply { margin = (dp(20)) }
         gravity = Gravity.CENTER
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        glassPrefs.addOnChangedListener(glassChangedListener)
+        mRVLeftPrefix.setBackgroundColor(LiquidGlassTextStyle.candidateBackground(glassPrefs))
+    }
+
+    override fun onDetachedFromWindow() {
+        glassPrefs.removeOnChangedListener(glassChangedListener)
+        super.onDetachedFromWindow()
     }
 
     init {
@@ -120,6 +140,7 @@ open class T9TextContainer(context: Context?, skbValue: Int = 0) : InputBaseCont
                 mRVLeftPrefix.removeFooterView(mLlAddSymbol)
             }
         }
+        mRVLeftPrefix.setBackgroundColor(LiquidGlassTextStyle.candidateBackground(glassPrefs))
         val adapter = PrefixAdapter(context, prefixs)
         mRVLeftPrefix.setAdapter(null)
         mRVLeftPrefix.setOnItemClickListener{ _: View?, position: Int ->
