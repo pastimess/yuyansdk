@@ -20,6 +20,7 @@ class SoftKeyboard(var mKeyRows: List<List<SoftKey>>) {
     fun mapToKey(x: Int, y: Int): SoftKey? {
         for (element in mKeyRows) {
             for (sKey in element) {
+                if (sKey.isSpacer) continue
                 if (sKey.mLeft <= x && sKey.mTop <= y && sKey.mRight > x && sKey.mBottom > y) return sKey
             }
         }
@@ -32,7 +33,7 @@ class SoftKeyboard(var mKeyRows: List<List<SoftKey>>) {
     fun getKeyByCode(code: Int): SoftKey? {
         for (keyRow in mKeyRows) {
             for (sKey in keyRow) {
-                if (sKey.code == code) return sKey
+                if (!sKey.isSpacer && sKey.code == code) return sKey
             }
         }
         return null
