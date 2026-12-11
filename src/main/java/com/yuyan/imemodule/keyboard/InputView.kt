@@ -238,20 +238,8 @@ class InputView(context: Context, private val service: ImeService) : IKeyboardVi
         }
         val keyTextColor = activeTheme.keyTextColor
         val env = EnvironmentSingleton.instance
-        if (LiquidGlassPrefs.get(context).isEnabled) {
-            // Let the IME window expose the host app surface to Android's blur-behind compositor.
-            mSkbRoot.setBackgroundColor(Color.TRANSPARENT)
-        } else {
-            val background = activeTheme.backgroundDrawable(ThemeManager.prefs.keyBorder.getValue())
-            if (background is BitmapDrawable) {
-                val scaledBitmap = background.bitmap.scale(env.skbWidth, env.inputAreaHeight)
-                mSkbRoot.background = scaledBitmap.toDrawable(context.resources).apply {
-                    colorFilter = background.colorFilter
-                }
-            } else {
-                mSkbRoot.background = background
-            }
-        }
+        // The Liquid Glass branch deliberately has no legacy theme background path.
+        mSkbRoot.setBackgroundColor(Color.TRANSPARENT)
         mSkbCandidatesBarView.updateTheme(keyTextColor)
         if (::mOnehandHoderLayout.isInitialized) {
             (mOnehandHoderLayout[0] as ImageButton).drawable?.setTint(keyTextColor)
