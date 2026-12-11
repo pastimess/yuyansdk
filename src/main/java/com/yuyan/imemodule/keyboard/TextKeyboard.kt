@@ -212,8 +212,18 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         glassBackgroundPaint.clearShadowLayer()
 
         glassOverlayPaint.style = Paint.Style.FILL
-        glassOverlayPaint.color = Color.argb(if (glassEnabled) (glassPrefs.bgDarken * 150f).toInt().coerceIn(0, 150) else 0, 0, 0, 0)
+        glassOverlayPaint.color = Color.argb(if (glassEnabled) (glassPrefs.bgDarken * 255f).toInt().coerceIn(0, 255) else 0, 0, 0, 0)
         canvas.drawRoundRect(corner, radius, radius, glassOverlayPaint)
+        if (glassEnabled && glassPrefs.shadowBlur > 0f) {
+            val fadeHeight = (glassPrefs.shadowBlur * resources.displayMetrics.density).coerceAtMost(bottom - top)
+            glassOverlayPaint.shader = LinearGradient(
+                0f, bottom - fadeHeight, 0f, bottom,
+                intArrayOf(Color.TRANSPARENT, Color.argb(92, 0, 0, 0)),
+                null, Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(corner, radius, radius, glassOverlayPaint)
+            glassOverlayPaint.shader = null
+        }
         if (glassEnabled && pressed) {
             glassOverlayPaint.color = Color.argb((glassPrefs.pressStrength * 42f).toInt(), 255, 255, 255)
             canvas.drawRoundRect(corner, radius, radius, glassOverlayPaint)
