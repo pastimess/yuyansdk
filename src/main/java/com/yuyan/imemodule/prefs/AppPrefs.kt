@@ -9,6 +9,7 @@ import androidx.preference.PreferenceManager
 import com.yuyan.imemodule.R
 import com.yuyan.imemodule.application.Launcher
 import com.yuyan.imemodule.application.CustomConstant
+import com.yuyan.imemodule.data.flower.FlowerTypefaceMode
 import com.yuyan.imemodule.manager.InputModeSwitcher
 import com.yuyan.imemodule.prefs.behavior.ClipboardLayoutMode
 import com.yuyan.imemodule.prefs.behavior.DoublePinyinSchemaMode
@@ -51,6 +52,10 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val vibrationAmplitude = int("key_press_vibration_amplitude", 0)     //触感强度
 
         val privacyPolicySure = bool("privacy_policy_sure", false) //是否同意隐私政策
+        val flowerTypefaceMode = string("flower_typeface_mode", FlowerTypefaceMode.Mars.name)
+        val flowerTypefaceEnabled = bool("flower_typeface_enabled", false)
+        val flowerTypefaceStyles = string("flower_typeface_styles", "[]")
+        val flowerTypefaceDefaultStyle = string("flower_typeface_default_style", "")
     }
 
     inner class Input : ManagedPreferenceCategory(R.string.setting_ime_input, sharedPreferences) {
