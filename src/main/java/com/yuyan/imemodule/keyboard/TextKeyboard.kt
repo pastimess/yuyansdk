@@ -170,8 +170,14 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
                 else mSoftKeyboard!!.keyYMargin
             for (softKeys in mSoftKeyboard!!.mKeyRows) {
                 for (softKey in softKeys) {
-                    // Keep every layout cell in the row. Spacer detection is used only
-                    // inside drawSoftKey to suppress decorative background layers.
+                    // Drawing-only guards: do not alter row geometry, measurement, or layout.
+                    if (softKey == null) continue
+                    if (softKey.width() <= 0 || softKey.height() <= 0) continue
+
+                    // A true empty spacer has no drawable content; skip only its draw pass.
+                    // code == 0 alone is NOT enough: Unicode/text keys can also use code 0.
+                    if (softKey.isSpacer) continue
+
                     canvas?.let { drawSoftKey(it, softKey, keyXMargin, keyYMargin.toInt()) }
                 }
             }
