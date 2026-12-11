@@ -20,6 +20,7 @@ import com.yuyan.imemodule.ui.fragment.theme.ThemeSettingsFragment
 import com.yuyan.imemodule.utils.KeyboardLoaderUtil
 import com.yuyan.imemodule.keyboard.KeyboardManager
 import com.yuyan.imemodule.keyboard.KeyboardPreviewView
+import com.yuyan.imemodule.prefs.LiquidGlassPrefs
 import kotlinx.coroutines.launch
 import splitties.dimensions.dp
 import splitties.resources.styledColor
@@ -43,6 +44,10 @@ class ThemeFragment : Fragment() {
     private lateinit var tabLayout: TabLayout
 
     private lateinit var viewPager: ViewPager2
+    private var liquidGlassPrefs: LiquidGlassPrefs? = null
+    private val onLiquidGlassPrefsChanged: () -> Unit = {
+        if (::previewUi.isInitialized) previewUi.refreshAppearance()
+    }
 
     private val onThemeChangeListener = ThemeManager.OnThemeChangeListener {
         lifecycleScope.launch {
@@ -57,8 +62,16 @@ class ThemeFragment : Fragment() {
         super.onResume()
         previewUi.setTheme(activeTheme)
         ThemeManager.addOnChangedListener(onThemeChangeListener)
+        liquidGlassPrefs?.addOnChangedListener(onLiquidGlassPrefsChanged)
     }
+
+    override fun onPause() {
+        liquidGlassPrefs?.removeOnChangedListener(onLiquidGlassPrefsChanged)
+        super.onPause()
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = with(requireContext()) {
+        liquidGlassPrefs = LiquidGlassPrefs.get(this)
         previewUi = KeyboardPreviewView(this).apply {
             scaleX = 0.5f
             scaleY = 0.5f
@@ -112,6 +125,8 @@ class ThemeFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        liquidGlassPrefs?.removeOnChangedListener(onLiquidGlassPrefsChanged)
+        liquidGlassPrefs = null
         super.onDestroyView()
         ThemeManager.removeOnChangedListener(onThemeChangeListener)
     }
