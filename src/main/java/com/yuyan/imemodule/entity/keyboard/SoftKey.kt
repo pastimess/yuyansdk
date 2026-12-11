@@ -81,6 +81,19 @@ open class SoftKey(var code: Int = 0, var label: String = "", var labelSmall: St
     val isUniStrKey: Boolean
         get() = code == 0
 
+    /**
+     * A spacer is a layout cell without any visible content. It may still have
+     * a valid width/height and therefore must be excluded from drawing and hit testing.
+     */
+    val hasVisibleContent: Boolean
+        get() = keyLabel.isNotBlank() ||
+            labelSmall.isNotBlank() ||
+            keyMnemonic.isNotBlank() ||
+            keyIcon != null
+
+    val isSpacer: Boolean
+        get() = !hasVisibleContent
+
     fun repeatable(): Boolean {
         return code == KeyEvent.KEYCODE_DEL
                 || code == InputModeSwitcher.USER_KEYCODE_CURSOR_DIRECTION
