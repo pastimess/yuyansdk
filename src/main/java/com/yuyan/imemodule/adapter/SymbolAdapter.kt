@@ -15,6 +15,8 @@ import com.yuyan.imemodule.R
 import com.yuyan.imemodule.data.emojicon.YuyanEmojiCompat
 import com.yuyan.imemodule.data.theme.ThemeManager.activeTheme
 import com.yuyan.imemodule.prefs.AppPrefs
+import com.yuyan.imemodule.prefs.LiquidGlassPrefs
+import com.yuyan.imemodule.prefs.LiquidGlassTextStyle
 import com.yuyan.imemodule.prefs.behavior.HalfWidthSymbolsMode
 import com.yuyan.imemodule.prefs.behavior.SymbolMode
 import com.yuyan.imemodule.singleton.EnvironmentSingleton
@@ -29,9 +31,21 @@ class SymbolAdapter(context: Context?, val viewType: SymbolMode, private val pag
     private val inflater: LayoutInflater
     var mDatas: List<String>? = null
     private val halfWidthSymbolsMode = AppPrefs.getInstance().keyboardSetting.halfWidthSymbolsMode.getValue()
+    private val glassPrefs = LiquidGlassPrefs.get(context ?: throw IllegalArgumentException("SymbolAdapter requires context"))
+    private val glassChangedListener: () -> Unit = { notifyDataSetChanged() }
 
     init {
         inflater = LayoutInflater.from(context)
+    }
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        glassPrefs.addOnChangedListener(glassChangedListener)
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        glassPrefs.removeOnChangedListener(glassChangedListener)
+        super.onDetachedFromRecyclerView(recyclerView)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SymbolHolder {
@@ -41,6 +55,7 @@ class SymbolAdapter(context: Context?, val viewType: SymbolMode, private val pag
     override fun onBindViewHolder(holder: SymbolHolder, position: Int) {
         val data = mDatas!![position]
         holder.textView.text = data
+        LiquidGlassTextStyle.apply(holder.textView, glassPrefs, activeTheme.keyTextColor)
         holder.tVSdb.visibility = if(viewType != SymbolMode.Symbol) View.GONE else {
             when (halfWidthSymbolsMode) {
                 HalfWidthSymbolsMode.All -> if (StringUtils.isDBCSymbol(data)) View.VISIBLE else View.GONE
@@ -48,6 +63,7 @@ class SymbolAdapter(context: Context?, val viewType: SymbolMode, private val pag
                 HalfWidthSymbolsMode.None -> View.GONE
             }
         }
+        LiquidGlassTextStyle.apply(holder.tVSdb, glassPrefs, activeTheme.keyTextColor)
         holder.textView.setOnClickListener { _: View? ->
             onClickSymbol(mDatas!![position], position)
         }
@@ -62,9 +78,11 @@ class SymbolAdapter(context: Context?, val viewType: SymbolMode, private val pag
         var tVSdb: TextView
         init {
             textView.setTextColor(activeTheme.keyTextColor)
+            LiquidGlassTextStyle.apply(textView, glassPrefs, activeTheme.keyTextColor)
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, instance.candidateTextSize * if(viewType != SymbolMode.Emojicon)1f else 0.9f)
             tVSdb = view.findViewById(R.id.tv_sdb_symbols_item)
             tVSdb.setTextColor(activeTheme.keyTextColor)
+            LiquidGlassTextStyle.apply(tVSdb, glassPrefs, activeTheme.keyTextColor)
             if(viewType == SymbolMode.Emojicon && pagerIndex == 1 && YuyanEmojiCompat.isWeChatInput){
                 (view.layoutParams as FlexboxLayoutManager.LayoutParams) .apply {
                     width = (EnvironmentSingleton.instance.skbWidth - view.dp(18)) / 3
