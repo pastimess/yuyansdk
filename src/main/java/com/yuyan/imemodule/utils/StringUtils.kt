@@ -134,6 +134,10 @@ object StringUtils {
             FlowerTypefaceMode.Wind -> {  // =͟͟起=͟风͟͞͞=͟了͟͞͞͞͞
              "=͟͟͞͞" + src.map { it }.joinToString( "=͟͟͞͞")
             }
+            FlowerTypefaceMode.Custom -> {
+                CustomConstant.customFlowerPrefix + src.map { it }.joinToString(CustomConstant.customFlowerSeparator) +
+                    CustomConstant.customFlowerSuffix
+            }
         }
     }
 }
