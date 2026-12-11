@@ -26,6 +26,11 @@ class KeyboardPreviewView(context: Context) : RelativeLayout(context) {
         previewUi.requestLayout()
     }
 
+    fun refreshAppearance() {
+        qwerTextContainer?.invalidateKey()
+        invalidate()
+    }
+
     fun setTheme(theme: Theme, background: Drawable) {
         initView()
         qwerTextContainer?.setTheme(theme)
