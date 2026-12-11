@@ -17,9 +17,11 @@ object CustomConstant {
     const val SCHEMA_ZH_STROKE = "stroke" // 五笔画
     const val CURRENT_RIME_DICT_DATA_VERSIOM = 20260325
     const val CURRENT_HANDWRITING_MODEL_VERSION = 20261105
-    const val YUYAN_IME_REPO = "https://github.com/gurecn/YuyanIme"
-    const val LICENSE_URL = "https://opensource.org/license/bsd-3-clause"
-    const val FEEDBACK_TXC_REPO = "https://github.com/gurecn/YuyanIme/issues"
+
+    // 本项目所有者与官方反馈入口统一指向 pastimess 的 GitHub 仓库
+    const val YUYAN_IME_REPO = "https://github.com/pastimess/YuyanIme-android"
+    const val LICENSE_URL = "https://github.com/pastimess/YuyanIme-android/blob/master/LICENSE"
+    const val FEEDBACK_TXC_REPO = "https://github.com/pastimess/YuyanIme-android/issues"
 
     // 花漾字状态：当前启用模式与上次选择模式分开保存，关闭后再次开启恢复上次选择
     var flowerTypeface = FlowerTypefaceMode.Disabled
