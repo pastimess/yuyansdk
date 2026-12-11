@@ -2,6 +2,7 @@ package com.yuyan.imemodule.utils
 
 import com.yuyan.imemodule.application.CustomConstant
 import com.yuyan.imemodule.data.flower.FlowerTypefaceMode
+import com.yuyan.imemodule.data.flower.FlowerTypefaceStyleManager
 import com.yuyan.imemodule.data.flower.simplified2HotPreset
 import java.util.regex.Pattern
 
@@ -134,10 +135,7 @@ object StringUtils {
             FlowerTypefaceMode.Wind -> {  // =͟͟起=͟风͟͞͞=͟了͟͞͞͞͞
              "=͟͟͞͞" + src.map { it }.joinToString( "=͟͟͞͞")
             }
-            FlowerTypefaceMode.Custom -> {
-                CustomConstant.customFlowerPrefix + src.map { it }.joinToString(CustomConstant.customFlowerSeparator) +
-                    CustomConstant.customFlowerSuffix
-            }
+            FlowerTypefaceMode.Custom -> FlowerTypefaceStyleManager.convert(src)
         }
     }
 }
