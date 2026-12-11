@@ -266,7 +266,7 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
             applyGlassTextPaint()
             mPaint.setTypeface(Typeface.DEFAULT)
             if(skbStyleMode == SkbStyleMode.Samsung)mPaint.alpha = 128
-            mPaint.textSize = mNormalKeyTextSizeSmall.toFloat()
+            mPaint.textSize = glassPrefs.keyFontSize * resources.displayMetrics.scaledDensity * 0.62f
             val x = when(prefs.skbStyleMode.getValue()){
                 SkbStyleMode.Yuyan -> softKey.mLeft + (softKey.width() - mPaint.measureText(keyLabelSmall)) / 2.0f
                 SkbStyleMode.Samsung -> softKey.mRight - mPaint.measureText(keyLabelSmall) - keyXMargin * 2
@@ -302,7 +302,7 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
         if (keyboardMnemonic && !TextUtils.isEmpty(keyMnemonic)) {  //助记符位于中下方
             applyGlassTextPaint()
             mPaint.typeface = Typeface.DEFAULT
-            mPaint.textSize = mNormalKeyTextSizeSmall.toFloat() * 0.7f
+            mPaint.textSize = glassPrefs.keyFontSize * resources.displayMetrics.scaledDensity * 0.55f
             val x = softKey.mLeft + (softKey.width() - mPaint.measureText(keyMnemonic)) / 2.0f
             val y = softKey.mTop + weightHeigth * 3 + weightHeigth / 2.0f
             canvas.drawText(keyMnemonic, x, y, mPaint)
