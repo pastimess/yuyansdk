@@ -12,6 +12,8 @@ import com.yuyan.imemodule.callback.OnRecyclerItemClickListener
 import com.yuyan.imemodule.data.theme.ThemeManager.activeTheme
 import com.yuyan.imemodule.service.DictDecoder
 import com.yuyan.imemodule.singleton.EnvironmentSingleton.Companion.instance
+import com.yuyan.imemodule.prefs.LiquidGlassPrefs
+import com.yuyan.imemodule.prefs.LiquidGlassTextStyle
 
 /**
  * 候选词界面适配器
@@ -19,6 +21,7 @@ import com.yuyan.imemodule.singleton.EnvironmentSingleton.Companion.instance
 class CandidatesBarAdapter(context: Context?) :
     RecyclerView.Adapter<CandidatesBarAdapter.SymbolHolder>() {
     private val inflater: LayoutInflater
+    private val glassPrefs = LiquidGlassPrefs.get(context ?: throw IllegalArgumentException("CandidatesBarAdapter requires context"))
     private var mOnItemClickListener: OnRecyclerItemClickListener? = null
     private var mOnItemLongClickListener: OnRecyclerItemClickListener? = null
     private var mActiveCandNo:Int = 0
@@ -44,7 +47,8 @@ class CandidatesBarAdapter(context: Context?) :
         if(DictDecoder.isCandidatesEmpty) return
         holder.textView.text = DictDecoder.candidates[position].text
         holder.textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, instance.candidateTextSize)
-        holder.textView.setTextColor(if(mActiveCandNo-1 == position) activeTheme.accentKeyBackgroundColor else activeTheme.keyTextColor)
+        val fallback = if (mActiveCandNo-1 == position) activeTheme.accentKeyBackgroundColor else activeTheme.keyTextColor
+        LiquidGlassTextStyle.apply(holder.textView, glassPrefs, fallback)
         if (mOnItemClickListener != null) {
             holder.textView.setOnClickListener { view: View? ->
                 mOnItemClickListener!!.onItemClick(this@CandidatesBarAdapter, view, position)
@@ -73,6 +77,7 @@ class CandidatesBarAdapter(context: Context?) :
         var textView: EmojiTextView = view.findViewById(R.id.gv_candidates_bar_item)
         init {
             textView.setTextColor(activeTheme.keyTextColor)
+            LiquidGlassTextStyle.apply(textView, glassPrefs, activeTheme.keyTextColor)
         }
     }
 }
