@@ -40,23 +40,23 @@ class KeyboardSettingFragment : ManagedPreferenceFragment(AppPrefs.getInstance()
             })
         }
         screen.addCategory("玻璃材质") {
-            addGlassSlider(this, "模糊半径", "glass_blur_ui", 0, 60, glass.glassBlur.toInt()) { glass.glassBlur = it.toFloat() }
-            addGlassSlider(this, "玻璃填充透明度", "glass_bg_alpha_ui", 0, 50, (glass.glassBgAlpha * 100).toInt()) { glass.glassBgAlpha = it / 100f }
-            addGlassSlider(this, "描边透明度", "glass_border_alpha_ui", 0, 100, (glass.borderAlpha * 100).toInt()) { glass.borderAlpha = it / 100f }
-            addGlassSlider(this, "描边宽度（dp）", "glass_border_width_ui", 0, 30, (glass.borderWidth * 10).toInt()) { glass.borderWidth = it / 10f }
-            addGlassSlider(this, "边缘高光", "glass_highlight_ui", 0, 20, (glass.highlight * 10).toInt()) { glass.highlight = it / 10f }
-            addGlassSlider(this, "内外阴影柔和度（dp）", "glass_shadow_blur_ui", 0, 30, glass.shadowBlur.toInt()) { glass.shadowBlur = it.toFloat() }
-            addGlassSlider(this, "按键圆角（dp）", "glass_key_radius_ui", 8, 40, glass.keyRadius.toInt()) { glass.keyRadius = it.toFloat() }
+            addGlassSlider( "模糊半径", "glass_blur_ui", 0, 60, glass.glassBlur.toInt()) { glass.glassBlur = it.toFloat() }
+            addGlassSlider( "玻璃填充透明度", "glass_bg_alpha_ui", 0, 50, (glass.glassBgAlpha * 100).toInt()) { glass.glassBgAlpha = it / 100f }
+            addGlassSlider( "描边透明度", "glass_border_alpha_ui", 0, 100, (glass.borderAlpha * 100).toInt()) { glass.borderAlpha = it / 100f }
+            addGlassSlider( "描边宽度（dp）", "glass_border_width_ui", 0, 30, (glass.borderWidth * 10).toInt()) { glass.borderWidth = it / 10f }
+            addGlassSlider( "边缘高光", "glass_highlight_ui", 0, 20, (glass.highlight * 10).toInt()) { glass.highlight = it / 10f }
+            addGlassSlider( "内外阴影柔和度（dp）", "glass_shadow_blur_ui", 0, 30, glass.shadowBlur.toInt()) { glass.shadowBlur = it.toFloat() }
+            addGlassSlider( "按键圆角（dp）", "glass_key_radius_ui", 8, 40, glass.keyRadius.toInt()) { glass.keyRadius = it.toFloat() }
         }
         screen.addCategory("键盘观感") {
-            addGlassSlider(this, "按键间距（dp）", "glass_key_gap_ui", 0, 16, glass.keyGap.toInt()) { glass.keyGap = it.toFloat() }
-            addGlassSlider(this, "按键高度（dp，保留布局尺寸）", "glass_key_height_ui", 36, 60, glass.keyHeight.toInt()) { glass.keyHeight = it.toFloat() }
-            addGlassSlider(this, "按压反馈强度", "glass_press_strength_ui", 0, 100, (glass.pressStrength * 100).toInt()) { glass.pressStrength = it / 100f }
-            addGlassSlider(this, "按键文字大小（sp）", "glass_key_font_size_ui", 14, 24, glass.keyFontSize.toInt()) { glass.keyFontSize = it.toFloat() }
+            addGlassSlider( "按键间距（dp）", "glass_key_gap_ui", 0, 16, glass.keyGap.toInt()) { glass.keyGap = it.toFloat() }
+            addGlassSlider( "按键高度（dp，保留布局尺寸）", "glass_key_height_ui", 36, 60, glass.keyHeight.toInt()) { glass.keyHeight = it.toFloat() }
+            addGlassSlider( "按压反馈强度", "glass_press_strength_ui", 0, 100, (glass.pressStrength * 100).toInt()) { glass.pressStrength = it / 100f }
+            addGlassSlider( "按键文字大小（sp）", "glass_key_font_size_ui", 14, 24, glass.keyFontSize.toInt()) { glass.keyFontSize = it.toFloat() }
         }
         screen.addCategory("背景与可读性") {
-            addGlassSlider(this, "文字对比度增强", "glass_text_contrast_ui", 0, 100, (glass.textContrast * 100).toInt()) { glass.textContrast = it / 100f }
-            addGlassSlider(this, "背景暗度", "glass_bg_darken_ui", 0, 100, (glass.bgDarken * 100).toInt()) { glass.bgDarken = it / 100f }
+            addGlassSlider( "文字对比度增强", "glass_text_contrast_ui", 0, 100, (glass.textContrast * 100).toInt()) { glass.textContrast = it / 100f }
+            addGlassSlider( "背景暗度", "glass_bg_darken_ui", 0, 100, (glass.bgDarken * 100).toInt()) { glass.bgDarken = it / 100f }
         }
         screen.addCategory("文字色彩") {
             val mode = Preference(context).apply {
