@@ -1,5 +1,6 @@
 package com.yuyan.imemodule.view
 
+import android.app.AlertDialog
 import android.content.Context
 import android.util.AttributeSet
 import android.util.TypedValue
@@ -7,9 +8,11 @@ import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.ScrollView
 import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.DefaultItemAnimator
@@ -23,6 +26,7 @@ import com.yuyan.imemodule.adapter.CandidatesMenuAdapter
 import com.yuyan.imemodule.callback.CandidateViewListener
 import com.yuyan.imemodule.application.CustomConstant
 import com.yuyan.imemodule.data.flower.FlowerTypefaceMode
+import com.yuyan.imemodule.data.flower.FlowerTypefaceStyleManager
 import com.yuyan.imemodule.data.menuSkbFunsPreset
 import com.yuyan.imemodule.data.theme.ThemeManager
 import com.yuyan.imemodule.entity.SkbFunItem
@@ -231,9 +235,11 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
             if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Disabled) {
                 mLlContainer.visibility = GONE
             } else {
-                val flowerIndex = flowerTypefaces.indexOf(CustomConstant.flowerTypeface)
-                mFlowerType.text = if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Custom) "自定义花漾字"
-                    else flowerTypefacesName.getOrElse(flowerIndex) { "花漾字" }
+                mFlowerType.text = if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Custom) {
+                    FlowerTypefaceStyleManager.defaultStyleName()
+                } else {
+                    flowerTypefacesName.getOrNull(flowerTypefaces.indexOf(CustomConstant.flowerTypeface)) ?: "花漾字"
+                }
             }
             mFlowerType.setOnClickListener { _: View ->
                 val popupMenu = PopupMenu(context, mLlContainer).apply {
@@ -242,15 +248,17 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
                         val ids = listOf(R.id.flower_type_mars, R.id.flower_type_flowervine, R.id.flower_type_messy, R.id.flower_type_grminate,
                             R.id.flower_type_fog, R.id.flower_type_prohibitaccess, R.id.flower_type_grass, R.id.flower_type_wind, R.id.flower_type_disabled
                         )
+                        if (menuItem.itemId == R.id.flower_type_custom) {
+                            showFlowerTypefaceStyleManager()
+                            return@setOnMenuItemClickListener true
+                        }
                         val position = ids.indexOf(menuItem.itemId)
+                        if (position < 0) return@setOnMenuItemClickListener false
                         val select = flowerTypefaces[position]
                         mFlowerType.text = flowerTypefacesName[position]
-                        CustomConstant.flowerTypeface = select
-                        CustomConstant.defaultFlowerTypeface = select
-                        if (select == FlowerTypefaceMode.Disabled) {
-                            mLlContainer.visibility = GONE
-                        }
-                        mCandidatesMenuAdapter.notifyChanged()// 刷新菜单栏
+                        CustomConstant.setFlowerTypeface(select)
+                        mLlContainer.visibility = if (select == FlowerTypefaceMode.Disabled) GONE else VISIBLE
+                        mCandidatesMenuAdapter.notifyChanged()
                         false
                     }
                 }
@@ -307,6 +315,161 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
         mRVContainerMenu.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, menuHeight, 1f)
         updateBarMenuArrowIcon()
         mCandidatesMenuAdapter.notifyChanged()  // 点击下拉菜单后，需要刷新菜单栏
+    }
+
+    private fun showFlowerTypefaceStyleManager() {
+        fun refreshLabel() {
+            mFlowerType.text = if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Custom)
+                FlowerTypefaceStyleManager.defaultStyleName() else "花漾字"
+            mLlContainer.visibility = if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Disabled) GONE else VISIBLE
+            mCandidatesMenuAdapter.notifyChanged()
+        }
+
+        lateinit var managerDialog: AlertDialog
+
+        fun editor(existingId: String? = null) {
+            val old = existingId?.let { FlowerTypefaceStyleManager.find(it) }
+            val layout = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), dp(8), dp(20), dp(4))
+            }
+            fun field(hintText: String, value: String = "") = EditText(context).apply {
+                hint = hintText
+                setText(value)
+                isSingleLine = true
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                layout.addView(this, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            }
+            val name = field("样式名称", old?.name.orEmpty())
+            val prefix = field("前缀装饰（可留空）", old?.prefix.orEmpty())
+            val separator = field("字符间装饰符（可留空）", old?.separator.orEmpty())
+            val suffix = field("后缀装饰（可留空）", old?.suffix.orEmpty())
+            val mapping = field("文字转换规则：a=α,b=β", old?.mapping.orEmpty())
+            val preview = TextView(context).apply { setPadding(0, dp(8), 0, dp(8)) }
+            layout.addView(preview)
+            fun updatePreview() {
+                preview.text = "预览：" + FlowerTypefaceStyleManager.previewValues(
+                    prefix.text.toString(), separator.text.toString(),
+                    suffix.text.toString(), mapping.text.toString()
+                )
+            }
+            val watcher = object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { updatePreview() }
+                override fun afterTextChanged(s: android.text.Editable?) {}
+            }
+            listOf(prefix, separator, suffix, mapping).forEach { it.addTextChangedListener(watcher) }
+            updatePreview()
+
+            AlertDialog.Builder(context)
+                .setTitle(if (old == null) "新建花漾字样式" else "编辑花漾字样式")
+                .setView(ScrollView(context).apply { addView(layout) })
+                .setNegativeButton("取消", null)
+                .setPositiveButton("保存") { _, _ ->
+                    val styleName = name.text.toString().trim()
+                    if (styleName.isEmpty()) {
+                        android.widget.Toast.makeText(context, "请先填写样式名称", android.widget.Toast.LENGTH_SHORT).show()
+                    } else {
+                        val savedId = FlowerTypefaceStyleManager.save(
+                            existingId, styleName, prefix.text.toString(),
+                            separator.text.toString(), suffix.text.toString(), mapping.text.toString()
+                        )
+                        FlowerTypefaceStyleManager.setDefault(savedId)
+                        FlowerTypefaceStyleManager.apply(savedId)
+                        CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom)
+                        refreshLabel()
+                        managerDialog.dismiss()
+                        showFlowerTypefaceStyleManager()
+                    }
+                }
+                .show()
+        }
+
+        val styles = FlowerTypefaceStyleManager.all()
+        val listLayout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+        }
+
+        if (styles.isEmpty()) {
+            listLayout.addView(TextView(context).apply {
+                text = "还没有自定义样式，点击“新增样式”创建。"
+                setPadding(dp(8), dp(16), dp(8), dp(16))
+            })
+        }
+
+        styles.forEach { style ->
+            val item = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+            }
+            val isDefault = style.id == FlowerTypefaceStyleManager.defaultId()
+            item.addView(TextView(context).apply {
+                text = style.name + if (isDefault) "（默认）" else ""
+                textSize = 16f
+                setPadding(0, 0, 0, dp(6))
+            })
+            fun actionButton(label: String, action: () -> Unit) = android.widget.Button(context).apply {
+                text = label
+                textSize = 11f
+                minHeight = dp(40)
+                setPadding(dp(4), 0, dp(4), 0)
+                layoutParams = LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(4)
+                }
+                setOnClickListener { action() }
+            }
+            val firstActions = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            firstActions.addView(actionButton("编辑") { editor(style.id) })
+            firstActions.addView(actionButton("应用") {
+                FlowerTypefaceStyleManager.apply(style.id)
+                CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom)
+                refreshLabel()
+                managerDialog.dismiss()
+            })
+            val secondActions = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            secondActions.addView(actionButton("设为默认") {
+                FlowerTypefaceStyleManager.setDefault(style.id)
+                FlowerTypefaceStyleManager.apply(style.id)
+                CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Custom)
+                refreshLabel()
+                managerDialog.dismiss()
+                showFlowerTypefaceStyleManager()
+            })
+            secondActions.addView(actionButton("删除") {
+                AlertDialog.Builder(context)
+                    .setTitle("删除自定义样式")
+                    .setMessage("确定删除“${style.name}”吗？")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("删除") { _, _ ->
+                        FlowerTypefaceStyleManager.delete(style.id)
+                        if (FlowerTypefaceStyleManager.all().isEmpty()) {
+                            CustomConstant.setFlowerTypeface(FlowerTypefaceMode.Disabled)
+                        } else if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Custom) {
+                            FlowerTypefaceStyleManager.applyDefault()
+                        }
+                        refreshLabel()
+                        managerDialog.dismiss()
+                        showFlowerTypefaceStyleManager()
+                    }
+                    .show()
+            })
+            item.addView(firstActions)
+            item.addView(secondActions)
+            listLayout.addView(item)
+            listLayout.addView(View(context).apply {
+                setBackgroundColor(0x22000000)
+                layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(1))
+            })
+        }
+
+        managerDialog = AlertDialog.Builder(context)
+            .setTitle("自定义花漾字样式管理")
+            .setView(ScrollView(context).apply { addView(listLayout) })
+            .setPositiveButton("新增样式") { _, _ -> editor() }
+            .setNegativeButton("关闭", null)
+            .create()
+        managerDialog.show()
     }
 
     /**
@@ -532,13 +695,16 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
      * 选择花漾字
      */
     fun showFlowerTypeface() {
-        if(CustomConstant.flowerTypeface == FlowerTypefaceMode.Disabled) {
+        val selected = CustomConstant.flowerTypeface
+        if (selected == FlowerTypefaceMode.Disabled) {
             mLlContainer.visibility = GONE
         } else {
-            val selected = CustomConstant.defaultFlowerTypeface
-                .takeIf { it != FlowerTypefaceMode.Disabled } ?: FlowerTypefaceMode.Mars
-            CustomConstant.flowerTypeface = selected
-            mFlowerType.text = if (selected == FlowerTypefaceMode.Custom) "自定义花漾字" else "焱暒妏"
+            val flowerModes = arrayOf(FlowerTypefaceMode.Mars, FlowerTypefaceMode.FlowerVine, FlowerTypefaceMode.Messy,
+                FlowerTypefaceMode.Germinate, FlowerTypefaceMode.Fog, FlowerTypefaceMode.ProhibitAccess,
+                FlowerTypefaceMode.Grass, FlowerTypefaceMode.Wind, FlowerTypefaceMode.Disabled)
+            val labels = resources.getStringArray(R.array.FlowerTypeface)
+            mFlowerType.text = if (selected == FlowerTypefaceMode.Custom) FlowerTypefaceStyleManager.defaultStyleName()
+                else labels.getOrNull(flowerModes.indexOf(selected)) ?: "花漾字"
             mLlContainer.visibility = VISIBLE
         }
     }
