@@ -231,8 +231,9 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
             if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Disabled) {
                 mLlContainer.visibility = GONE
             } else {
-                mFlowerType.text =
-                    flowerTypefacesName[flowerTypefaces.indexOf(CustomConstant.flowerTypeface)]
+                val flowerIndex = flowerTypefaces.indexOf(CustomConstant.flowerTypeface)
+                mFlowerType.text = if (CustomConstant.flowerTypeface == FlowerTypefaceMode.Custom) "自定义花漾字"
+                    else flowerTypefacesName.getOrElse(flowerIndex) { "花漾字" }
             }
             mFlowerType.setOnClickListener { _: View ->
                 val popupMenu = PopupMenu(context, mLlContainer).apply {
@@ -245,6 +246,7 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
                         val select = flowerTypefaces[position]
                         mFlowerType.text = flowerTypefacesName[position]
                         CustomConstant.flowerTypeface = select
+                        CustomConstant.defaultFlowerTypeface = select
                         if (select == FlowerTypefaceMode.Disabled) {
                             mLlContainer.visibility = GONE
                         }
@@ -533,8 +535,10 @@ class CandidatesBar(context: Context?, attrs: AttributeSet?) : RelativeLayout(co
         if(CustomConstant.flowerTypeface == FlowerTypefaceMode.Disabled) {
             mLlContainer.visibility = GONE
         } else {
-            CustomConstant.flowerTypeface = FlowerTypefaceMode.Mars
-            mFlowerType.text = "焱暒妏"
+            val selected = CustomConstant.defaultFlowerTypeface
+                .takeIf { it != FlowerTypefaceMode.Disabled } ?: FlowerTypefaceMode.Mars
+            CustomConstant.flowerTypeface = selected
+            mFlowerType.text = if (selected == FlowerTypefaceMode.Custom) "自定义花漾字" else "焱暒妏"
             mLlContainer.visibility = VISIBLE
         }
     }
