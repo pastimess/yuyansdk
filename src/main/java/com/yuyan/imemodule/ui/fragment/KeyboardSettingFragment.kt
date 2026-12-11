@@ -15,6 +15,7 @@ import com.yuyan.imemodule.ui.fragment.base.ManagedPreferenceFragment
 import com.yuyan.imemodule.utils.KeyboardLoaderUtil
 import com.yuyan.imemodule.keyboard.KeyboardManager
 import com.yuyan.imemodule.utils.addCategory
+import com.yuyan.imemodule.view.preference.LiquidGlassPreviewPreference
 
 class KeyboardSettingFragment : ManagedPreferenceFragment(AppPrefs.getInstance().keyboardSetting) {
 
@@ -27,6 +28,7 @@ class KeyboardSettingFragment : ManagedPreferenceFragment(AppPrefs.getInstance()
 
     override fun onPreferenceUiCreated(screen: PreferenceScreen) {
         super.onPreferenceUiCreated(screen)
+        screen.addPreference(LiquidGlassPreviewPreference(requireContext(), glass))
         screen.addCategory("液态玻璃 · 特效总控") {
             addPreference(SwitchPreferenceCompat(context).apply {
                 key = "liquid_glass_enabled_ui"
@@ -65,7 +67,7 @@ class KeyboardSettingFragment : ManagedPreferenceFragment(AppPrefs.getInstance()
                 isPersistent = false
                 summary = textColorModeLabel(glass.textColorMode)
                 setOnPreferenceClickListener {
-                    val labels = arrayOf("纯白", "纯黑", "自定义纯色", "彩虹渐变")
+                    val labels = arrayOf("纯白", "纯黑", "自定义纯色", "七彩霓虹渐变", "赛博朋克渐变", "糖果渐变")
                     AlertDialog.Builder(context)
                         .setTitle("选择文字颜色")
                         .setSingleChoiceItems(labels, glass.textColorMode) { dialog, which ->
@@ -119,7 +121,7 @@ class KeyboardSettingFragment : ManagedPreferenceFragment(AppPrefs.getInstance()
     }
 
     private fun textColorModeLabel(mode: Int): String =
-        arrayOf("纯白", "纯黑", "自定义纯色", "彩虹渐变").getOrElse(mode) { "纯白" }
+        arrayOf("纯白", "纯黑", "自定义纯色", "七彩霓虹渐变", "赛博朋克渐变", "糖果渐变").getOrElse(mode) { "纯白" }
 
     private fun showCustomColorDialog() {
         val editor = EditText(requireContext()).apply {
