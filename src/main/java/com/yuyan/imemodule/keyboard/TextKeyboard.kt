@@ -170,6 +170,8 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
                 else mSoftKeyboard!!.keyYMargin
             for (softKeys in mSoftKeyboard!!.mKeyRows) {
                 for (softKey in softKeys) {
+                    // Filter invisible layout cells before background, shadow, highlight or border drawing.
+                    if (softKey.isSpacer) continue
                     canvas?.let { drawSoftKey(it, softKey, keyXMargin, keyYMargin.toInt()) }
                 }
             }
@@ -188,8 +190,9 @@ open class TextKeyboard(context: Context?) : BaseKeyboardView(context){
      * @param keyYMargin 按键上下边间距
      */
     private fun drawSoftKey(canvas: Canvas, softKey: SoftKey, keyXMargin: Int, keyYMargin: Int) {
-        // Spacer/placeholder keys have no hit area and must never receive a glass background or border.
-        if (softKey.width() <= 0 || softKey.height() <= 0 ||
+        // Defensive guard: never paint glass effects for blank spacers, even when they have real dimensions.
+        if (softKey.isSpacer ||
+            softKey.width() <= 0 || softKey.height() <= 0 ||
             softKey.mRight <= softKey.mLeft || softKey.mBottom <= softKey.mTop) return
         val glassEnabled = glassPrefs.isEnabled
         val density = resources.displayMetrics.density
