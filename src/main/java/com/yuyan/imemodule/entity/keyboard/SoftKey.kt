@@ -82,17 +82,19 @@ open class SoftKey(var code: Int = 0, var label: String = "", var labelSmall: St
         get() = code == 0
 
     /**
-     * A spacer is a layout cell without any visible content. It may still have
-     * a valid width/height and therefore must be excluded from drawing and hit testing.
+     * Only a true empty Rime layout cell is a visual spacer.
+     * A non-zero key code is always a real functional key, even if its label/icon
+     * is supplied dynamically or is temporarily empty.
+     *
+     * This flag is for background decoration only. It must never remove the key
+     * from layout rows, hit testing, or key dispatch.
      */
-    val hasVisibleContent: Boolean
-        get() = keyLabel.isNotBlank() ||
-            labelSmall.isNotBlank() ||
-            keyMnemonic.isNotBlank() ||
-            keyIcon != null
-
     val isSpacer: Boolean
-        get() = !hasVisibleContent
+        get() = code == 0 &&
+            keyLabel.isBlank() &&
+            labelSmall.isBlank() &&
+            keyMnemonic.isBlank() &&
+            keyIcon == null
 
     fun repeatable(): Boolean {
         return code == KeyEvent.KEYCODE_DEL
