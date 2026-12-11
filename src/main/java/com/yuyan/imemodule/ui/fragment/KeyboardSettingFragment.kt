@@ -5,9 +5,13 @@ import android.text.InputType
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.Preference
+import androidx.preference.ListPreference
+import androidx.preference.EditTextPreference
 import androidx.preference.PreferenceScreen
 import androidx.preference.SeekBarPreference
 import androidx.preference.SwitchPreferenceCompat
+import com.yuyan.imemodule.application.CustomConstant
+import com.yuyan.imemodule.data.flower.FlowerTypefaceMode
 import com.yuyan.imemodule.prefs.AppPrefs
 import com.yuyan.imemodule.prefs.LiquidGlassPrefs
 import com.yuyan.imemodule.singleton.EnvironmentSingleton
@@ -29,6 +33,50 @@ class KeyboardSettingFragment : ManagedPreferenceFragment(AppPrefs.getInstance()
     override fun onPreferenceUiCreated(screen: PreferenceScreen) {
         super.onPreferenceUiCreated(screen)
         screen.addPreference(LiquidGlassPreviewPreference(requireContext(), glass))
+        screen.addCategory("花漾字默认与自定义") {
+            val flowerModes = arrayOf("火星文", "花藤字", "凌乱字", "发芽字", "雾霾字", "禁止查阅", "长草字", "起风了", "自定义花漾字", "关闭")
+            val flowerValues = arrayOf(
+                FlowerTypefaceMode.Mars.name, FlowerTypefaceMode.FlowerVine.name,
+                FlowerTypefaceMode.Messy.name, FlowerTypefaceMode.Germinate.name,
+                FlowerTypefaceMode.Fog.name, FlowerTypefaceMode.ProhibitAccess.name,
+                FlowerTypefaceMode.Grass.name, FlowerTypefaceMode.Wind.name,
+                FlowerTypefaceMode.Custom.name, FlowerTypefaceMode.Disabled.name
+            )
+            addPreference(ListPreference(context).apply {
+                key = "flower_typeface_default"
+                title = "默认花漾字字体"
+                entries = flowerModes
+                entryValues = flowerValues
+                setDefaultValue(FlowerTypefaceMode.Mars.name)
+                value = CustomConstant.defaultFlowerTypeface.name
+                setOnPreferenceChangeListener { _, newValue ->
+                    runCatching { FlowerTypefaceMode.valueOf(newValue.toString()) }
+                        .getOrNull()?.let { CustomConstant.defaultFlowerTypeface = it }
+                    true
+                }
+            })
+            addPreference(EditTextPreference(context).apply {
+                key = "flower_custom_prefix"
+                title = "自定义花漾字前缀"
+                dialogTitle = "输入每段文字前缀"
+                setDefaultValue("")
+                summary = "可留空，例如：꧁"
+            })
+            addPreference(EditTextPreference(context).apply {
+                key = "flower_custom_separator"
+                title = "自定义花漾字分隔符"
+                dialogTitle = "输入字符间分隔符"
+                setDefaultValue("")
+                summary = "可留空，例如：҉"
+            })
+            addPreference(EditTextPreference(context).apply {
+                key = "flower_custom_suffix"
+                title = "自定义花漾字后缀"
+                dialogTitle = "输入每段文字后缀"
+                setDefaultValue("")
+                summary = "可留空，例如：꧂"
+            })
+        }
         screen.addCategory("液态玻璃 · 特效总控") {
             addPreference(SwitchPreferenceCompat(context).apply {
                 key = "liquid_glass_enabled_ui"
